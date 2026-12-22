@@ -437,11 +437,13 @@
       islands.forEach((it, i) => {
         const dim = filter && it.family !== filter;
         const show = i === selected || i === hovered || (!dim && (close || it.rank < 3));
-        screen.set(it.group.position.x, 4.4, it.group.position.z).project(camera);
+        // Up close, a label above an island would sit on the one behind, so the chosen one goes in front.
+        const below = i === selected && view.dist < 30;
+        screen.set(it.group.position.x, below ? 0 : 4.4, it.group.position.z + (below ? 4.6 : 0)).project(camera);
         const visible = show && screen.z < 1 && Math.abs(screen.x) < 1.05 && Math.abs(screen.y) < 1.05;
         it.label.hidden = !visible;
         if (!visible) return;
-        it.label.style.transform = `translate(-50%,-100%) translate(${(screen.x + 1) / 2 * width}px,${(1 - screen.y) / 2 * height}px)`;
+        it.label.style.transform = `translate(-50%,${below ? 0 : -100}%) translate(${(screen.x + 1) / 2 * width}px,${(1 - screen.y) / 2 * height}px)`;
         it.label.classList.toggle("selected", i === selected);
         it.label.dataset.rank = it.rank < 3 ? String(it.rank + 1) : "";
       });
