@@ -1,5 +1,35 @@
-# Sixteen islands, 100 years
+# Thirty-six islands, 100 years
 
-A standalone, no-build interactive simulation. Open `index.html` in a modern browser; Three.js r128 is loaded from cdnjs.
+An interactive thought experiment. Thirty-six systems of government start from the same point, face the same shocks for a century, and drift apart. It is a toy model for discussion, not evidence about real societies.
 
-To publish it with GitHub Pages, choose **Settings → Pages → Deploy from a branch**, select the default branch and its `/ (root)` folder, then save. Once Pages finishes publishing, open `https://sigmaequilibrium.github.io/Government-simulator-/` on your phone.
+- A 3D archipelago where each island's town, walls, forests and shoreline show how it is doing.
+- Six scores (prosperity, wellbeing, equality, freedom, stability, nature) with your own priority weights.
+- Compare up to three systems, read each island's chronicle, and change its ten assumptions.
+- Re-run the century 500 times to see how much is luck.
+
+## Run it
+
+Open `index.html` in a modern browser. There is no build step and nothing is loaded from the internet.
+
+To publish with GitHub Pages: **Settings → Pages → Deploy from a branch**, pick the default branch and `/ (root)`. The page will be at `https://sigmaequilibrium.github.io/Government-simulator-/`.
+
+## Layout
+
+| File | What is in it |
+| --- | --- |
+| `js/data.js` | The systems, families, dials and measures |
+| `js/model.js` | The simulation equations (no DOM) |
+| `js/scene.js` | The 3D map |
+| `js/app.js` | Controls, rankings and charts |
+| `js/vendor/` | Three.js r128 (MIT) |
+| `fonts/` | Familjen Grotesk and Fraunces (SIL OFL) |
+
+## Tests
+
+```
+node --test
+```
+
+## Changing the model
+
+Add or edit a row in `js/data.js` to change a system. The equations are in `step` and `applyEvent` in `js/model.js`. Every coefficient is a judgement call, so treat the ranking as a description of these assumptions.

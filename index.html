@@ -3,477 +3,179 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0e6872">
-<title>Sixteen islands, 100 years</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light;--sea:#0e6872;--ink:#123b40;--paper:#f5f5ee;--card:#fff;--muted:#557174;--gold:#ffb52e;--coral:#d95c50;--line:#d6e2de;--shadow:0 12px 32px #063c441c}
-[data-theme=dark]{color-scheme:dark;--paper:#10272a;--card:#19383b;--ink:#edf5ee;--muted:#b3cbc7;--line:#365659;--shadow:0 12px 32px #00191d66}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Familjen Grotesk",system-ui,sans-serif}
-button,input,select{font:inherit}
-button{min-height:44px;border:0;border-radius:12px;padding:10px 16px;background:var(--sea);color:white;font-weight:700;cursor:pointer}
-button:hover{filter:brightness(1.08)}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.wrap{width:min(1120px,calc(100% - 32px));margin:auto}
-header{background:var(--sea);color:#fff;padding:22px 0 20px}
-.head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
-h1{font-size:clamp(2rem,7vw,4.2rem);line-height:.98;letter-spacing:-.055em;margin:8px 0 12px}
-.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:.76rem;font-weight:700;color:var(--gold)}
-.disclaimer{font-size:1.04rem;max-width:760px;margin:0;color:#e3f2ef}
-#theme{background:transparent;border:1px solid #ffffff80}
-main{padding-bottom:48px}
-.simulation{margin:20px auto 28px;background:#dceee9;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);position:relative}
-[data-theme=dark] .simulation{background:#173f43}
-#scene{display:block;width:100%;height:390px;touch-action:pan-y;cursor:grab}
-#scene:active{cursor:grabbing}
-.scene-fallback{height:390px;display:grid;place-items:center;padding:24px;text-align:center;color:var(--ink)}
-.scene-hud{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:10px}
-.yearbox,.eventbox{padding:9px 13px;border-radius:12px;background:#fffF;color:#123b40;box-shadow:0 4px 16px #042d2d18}
-.yearbox strong{font-size:1.55rem;display:block;line-height:1.1}
-.eventbox{max-width:60%;font-size:.87rem}
-.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;background:var(--card)}
-.controls button{flex:0 0 auto}
-#play{min-width:104px}
-#year{flex:1 1 190px;accent-color:var(--sea);min-height:44px}
-#speed{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 10px}
-.zoom-controls{display:flex;gap:6px}
-.zoom-controls button{padding:8px 13px}
-.section{margin:34px auto}
-.section h2{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.1;margin:0 0 12px;letter-spacing:-.035em}
-.section-intro{max-width:760px;color:var(--muted);margin:0 0 18px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);min-width:0}
-.card h3{margin:0 0 8px;font-size:1.2rem}
-.mapkey{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:14px}
-.keyitem{padding:9px;border-radius:12px;background:var(--paper);font-size:.88rem}
-.swatch{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--sea);margin-right:5px}
-.swatch.gold{background:var(--gold)}.swatch.red{background:var(--coral)}
-.ranklayout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(240px,.9fr);gap:22px}
-.weights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 16px}
-.weight{display:grid;grid-template-columns:1fr 2.4rem;gap:0 8px;align-items:center}
-.weight label{font-size:.9rem}.weight output{text-align:right;font-weight:700}
-.weight input{grid-column:1/3;width:100%;accent-color:var(--sea);min-height:32px}
-.ranklist{list-style:none;padding:0;margin:0;display:grid;gap:6px}
-.ranklist button{width:100%;display:grid;grid-template-columns:2rem minmax(100px,1fr) minmax(48px,.8fr) 2.8rem;align-items:center;gap:8px;text-align:left;background:transparent;color:var(--ink);padding:6px 2px;min-height:42px}
-.ranklist button:hover{background:var(--paper)}
-.ranknum{color:var(--muted);font-variant-numeric:tabular-nums}
-.rankname{font-weight:600;line-height:1.1}
-.rankbar{height:10px;background:var(--paper);border-radius:20px;overflow:hidden}
-.rankbar i{display:block;height:100%;background:var(--gold);border-radius:inherit}
-.rankscore{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
-.measurebars{display:grid;gap:9px;margin:14px 0}
-.measure{display:grid;grid-template-columns:100px 1fr 2.4rem;gap:8px;align-items:center;font-size:.9rem}
-.measure .bar{height:11px;background:var(--paper);border-radius:20px;overflow:hidden}
-.measure .bar i{display:block;height:100%;background:var(--sea)}
-.assumption-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
-.assumption{display:grid;grid-template-columns:1fr 2rem;align-items:center;gap:0 8px}
-.assumption label{font-size:.88rem}
-.assumption output{text-align:right;font-weight:700}
-.assumption input{grid-column:1/3;min-height:32px;width:100%;accent-color:var(--sea)}
-#scoreline{width:100%;height:170px;display:block}
-.systemhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.systemhead p{margin:0;color:var(--muted)}
-.smallbutton{padding:8px 12px}
-.specials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.special{display:flex;flex-direction:column;align-items:flex-start}
-.special h3{font-size:1.05rem}
-.risk{font-size:.91rem;color:var(--muted);flex:1}
-.special button{margin-top:12px}
-.monte{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.monte button{background:#9c4b38}
-.results{overflow-x:auto;margin-top:12px}
-table{width:100%;border-collapse:collapse;font-size:.91rem}
-th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{color:var(--muted)}
-.caveats{border-left:5px solid var(--coral)}
-.caveats ul{margin-bottom:0;padding-left:22px}
-.caveats li{margin:8px 0}
-footer{text-align:center;color:var(--muted);padding:8px 0 28px;font-size:.9rem}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.status{color:var(--muted);min-height:1.5em}
-@media(max-width:700px){
- .wrap{width:min(100% - 24px,560px)}
- .head{align-items:flex-start}.head button{font-size:.83rem;padding:8px 10px}
- #scene,.scene-fallback{height:340px}
- .grid,.ranklayout{grid-template-columns:1fr}
- .mapkey{grid-template-columns:repeat(2,minmax(0,1fr))}
- .specials{grid-template-columns:1fr}
- .controls{gap:7px;padding:10px}
- #year{order:5;flex-basis:100%}
- .eventbox{max-width:58%;font-size:.76rem}
- .yearbox{padding:8px 10px}
- .weights{gap:8px 10px}
- .assumption-list{grid-template-columns:1fr}
- .ranklist button{grid-template-columns:1.7rem minmax(90px,1fr) minmax(35px,.7fr) 2.7rem;gap:6px}
- .card{padding:16px}
-}
-@media(max-width:390px){
- .wrap{width:calc(100% - 20px)}
- #scene,.scene-fallback{height:320px}
- .controls button{padding:8px 10px}
- .zoom-controls{width:100%}.zoom-controls button{flex:1}
- .eventbox{max-width:56%}
-}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style>
+<meta name="theme-color" content="#0f6f86">
+<meta name="description" content="Thirty-six systems of government, one shared century of shocks. A thought experiment you can play with.">
+<title>Thirty-six islands, 100 years</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏝️%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header>
- <div class="wrap head">
-  <div>
-   <div class="eyebrow">A thought experiment, not evidence</div>
-   <h1>Sixteen islands,<br>100 years</h1>
-   <p class="disclaimer">One shared starting point, one shared history of events, sixteen different sets of assumptions. Explore the model; it cannot tell you which system is objectively best.</p>
-  </div>
-  <button id="theme" type="button" aria-label="Switch to dark theme">☾ Theme</button>
- </div>
+<header class="topbar">
+  <a class="brand" href="#top"><span aria-hidden="true">🏝️</span> Thirty-six islands</a>
+  <nav aria-label="Sections">
+    <a href="#rankings">Rankings</a>
+    <a href="#selected">Island</a>
+    <a href="#atlas">Atlas</a>
+    <a href="#luck">Luck</a>
+    <a href="#model">Model</a>
+  </nav>
+  <button id="theme" type="button" class="ghost" aria-label="Switch to night">🌙</button>
 </header>
-<main class="wrap">
- <section class="simulation" aria-label="Interactive 3D simulation">
-  <div id="webgl-root"><canvas id="scene" aria-label="Sixteen modeled islands. Tap one to select it; drag horizontally to rotate."></canvas></div>
-  <div class="scene-hud"><div class="yearbox"><strong id="year-count">Year 0</strong><span>of 100</span></div><div class="eventbox" id="event-note" aria-live="polite">A shared starting point. Press play to begin.</div></div>
-  <div class="controls">
-   <button id="play" type="button" aria-label="Pause simulation">❚❚ Pause</button>
-   <label class="sr-only" for="year">Simulation year</label><input id="year" type="range" min="0" max="100" step="1" value="0">
-   <label class="sr-only" for="speed">Playback speed</label>
-   <select id="speed" aria-label="Playback speed"><option value="2">Slow · 2 years/s</option><option value="4" selected>Normal · 4 years/s</option><option value="10">Fast · 10 years/s</option></select>
-   <button id="new-history" type="button">New history</button>
-   <div class="zoom-controls" aria-label="Camera controls"><button id="zoom-in" type="button" aria-label="Zoom in">＋</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="show-all" type="button">All</button></div>
+
+<main id="top">
+  <section class="stage" aria-label="Interactive 3D simulation">
+    <div id="world"></div>
+    <div class="hero">
+      <p class="eyebrow">A thought experiment, not evidence</p>
+      <h1>Thirty-six islands,<br>one century</h1>
+      <p>Same starting point. Same shocks. Thirty-six ways to govern. Press play.</p>
+    </div>
+    <div class="leaders card-glass" aria-label="Current leaders">
+      <h2>Leading now</h2>
+      <ol id="leaders"></ol>
+    </div>
+    <div class="ticker card-glass" aria-live="polite">
+      <div class="year"><strong id="year-count">0</strong><span>year</span></div>
+      <div><p id="event-note"></p><p id="event-sub"></p></div>
+    </div>
+    <div class="peek card-glass" id="peek" hidden></div>
+    <div class="dock card-glass">
+      <button id="play" type="button" class="play">▶ Play</button>
+      <div class="timeline">
+        <div class="ticks" id="ticks" aria-hidden="true"></div>
+        <label class="sr-only" for="year">Simulation year</label>
+        <input id="year" type="range" min="0" max="100" step="1" value="0">
+      </div>
+      <label class="sr-only" for="speed">Playback speed</label>
+      <select id="speed"><option value="1.5">Slow</option><option value="4" selected>Normal</option><option value="12">Fast</option></select>
+      <button id="new-history" type="button" class="ghost" title="Roll a new set of shocks">🎲 New history</button>
+      <div class="zoom" role="group" aria-label="Camera">
+        <button id="zoom-in" type="button" class="ghost" aria-label="Zoom in">＋</button>
+        <button id="zoom-out" type="button" class="ghost" aria-label="Zoom out">−</button>
+        <button id="show-all" type="button" class="ghost">All</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="legend" aria-label="How to read an island">
+      <div><b>🏙️ Buildings</b><span>More and taller means richer. A few towers among shacks means unequal.</span></div>
+      <div><b>🧱 Wall</b><span>The higher the wall, the less freedom.</span></div>
+      <div><b>🌳 Land</b><span>Green and wooded is healthy. Brown and smoky is not.</span></div>
+      <div><b>⭕ Shore glow</b><span>Gold is stable. Red is close to collapse.</span></div>
+      <div><b>🖱️ Controls</b><span>Drag to turn, shift-drag to move, pinch or Ctrl + scroll to zoom.</span></div>
+    </section>
+
+    <section id="rankings" class="section">
+      <h2>What matters to you?</h2>
+      <p class="lede">Set your priorities. The ranking is a weighted average of six scores in the year shown, not a verdict on real societies.</p>
+      <div class="chips" id="presets" role="group" aria-label="Priority presets"></div>
+      <div class="ranklayout">
+        <div class="card sticky"><div id="weights" class="sliders"></div></div>
+        <div class="card">
+          <div class="chips small" id="filters" role="group" aria-label="Filter by family"></div>
+          <ol class="ranklist" id="rank-list" aria-label="Systems ranked by your priorities"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="selected" class="section">
+      <div class="systemhead">
+        <div>
+          <p class="family" id="selected-family"></p>
+          <h2 id="selected-name"></h2>
+          <p class="lede" id="selected-description"></p>
+          <p class="risk" id="selected-risk"></p>
+        </div>
+        <div class="headactions">
+          <button type="button" id="visit" class="ghost">📍 See its island</button>
+          <label>Compare with <select id="compare-a"></select></label>
+          <label>and <select id="compare-b"></select></label>
+        </div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h3>Six scores <small id="radar-year"></small></h3>
+          <div id="radar"></div>
+          <div class="legendrow" id="radar-legend"></div>
+        </div>
+        <div class="card">
+          <h3>Under the surface</h3>
+          <div class="stats" id="stats"></div>
+          <h3>Chronicle</h3>
+          <ol class="chronicle" id="chronicle"></ol>
+        </div>
+      </div>
+      <div class="card">
+        <div class="charthead">
+          <h3>The century</h3>
+          <div class="chips small" role="group" aria-label="Chart contents">
+            <button type="button" data-chart="score" aria-pressed="true">Your score</button>
+            <button type="button" data-chart="measures" aria-pressed="false">All six measures</button>
+          </div>
+        </div>
+        <div class="legendrow" id="chart-legend"></div>
+        <div class="chartbox"><canvas id="chart" role="img" aria-label="Line chart of the selected system over 100 years"></canvas><div id="chart-tip" class="tip" hidden></div></div>
+      </div>
+      <div class="card">
+        <div class="charthead">
+          <h3>Change this system’s assumptions</h3>
+          <button id="reset-system" type="button" class="ghost">Reset</button>
+        </div>
+        <div class="sliders dials" id="assumptions"></div>
+      </div>
+    </section>
+
+    <section id="atlas" class="section">
+      <h2>The atlas</h2>
+      <p class="lede">All thirty-six arrangements. Experiments are untested ideas, so treat their scores with extra doubt.</p>
+      <div id="atlas-list"></div>
+    </section>
+
+    <section id="luck" class="section">
+      <h2>Was it just luck?</h2>
+      <p class="lede">Re-run the century 500 times with different shocks. Within each run every island faces the same events. The bar shows the average final score and the middle 80% of outcomes.</p>
+      <div class="card">
+        <div class="monte"><button id="run-histories" type="button">Run 500 histories</button><progress id="monte-progress" max="500" value="0" hidden></progress><span id="monte-status" aria-live="polite">Not run yet.</span></div>
+        <div id="monte-results" class="results"></div>
+      </div>
+    </section>
+
+    <section id="model" class="section">
+      <h2>How the model works</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Each year, on each island</h3>
+          <ul>
+            <li><b>Power drifts</b> towards capture by insiders unless limits and participation hold it back.</li>
+            <li><b>People</b> gain or lose schooling, health, freedom, equality and trust, slowly, towards what the system supports.</li>
+            <li><b>The economy</b> grows from ideas and effort. Capture, distrust, debt, a damaged environment and very flat rewards slow it, and catching up gets harder as you get richer.</li>
+            <li><b>Nature</b> is worn down by growth and income and repaired by care and long-term thinking.</li>
+            <li><b>Stability</b> rests on trust, prosperity, fairness and teamwork. Repression buys some quiet for a while.</li>
+            <li><b>Collapse</b> happens when stability runs out. Income, health and trust drop, and the island starts to rebuild.</li>
+          </ul>
+        </div>
+        <div class="card caveats">
+          <h3>What this can’t tell you</h3>
+          <ul>
+            <li>Real societies don’t fit in ten dials, and the author chose every number.</li>
+            <li>The model assumes unchecked power breeds corruption, and that freedom, trust and fairness help stability. This tilts results towards democracies with safety nets.</li>
+            <li>Invented systems are untested and probably scored too kindly.</li>
+            <li>Ideals such as the communist theory are scored as supporters imagine them; critics dispute that account.</li>
+            <li>Real regimes of the same name differ enormously from one another.</li>
+            <li>Scores can’t show human cost. Fascist and Soviet-style regimes killed millions.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
   </div>
- </section>
- <section class="section card">
-  <h2>How to read an island</h2>
-  <p class="section-intro">Each island begins alike. Its buildings show wealth and inequality; a taller wall means less freedom, and greener land with more trees means healthier nature. The shoreline shifts from gold (more stable) to coral (closer to collapse). A collapse rebuilds the system and is counted, not hidden.</p>
-  <div class="mapkey">
-   <div class="keyitem"><span class="swatch"></span>Wealth: building height</div>
-   <div class="keyitem">Uneven heights: lower equality</div>
-   <div class="keyitem">Wall: lower freedom</div>
-   <div class="keyitem">Trees & green: nature</div>
-   <div class="keyitem"><span class="swatch gold"></span><span class="swatch red"></span>Shore: stability</div>
-  </div>
- </section>
- <section class="section" id="rankings">
-  <h2>What matters to you?</h2>
-  <p class="section-intro">Set five personal priorities. The live ranking is a weighted average of each island’s five scores—not a verdict about real societies. Tap a row to fly to that island.</p>
-  <div class="card ranklayout">
-   <div class="weights" id="weights"></div>
-   <ol class="ranklist" id="rank-list" aria-label="Systems ranked by your priorities"></ol>
-  </div>
- </section>
- <section class="section" id="selected">
-  <h2>Selected system</h2>
-  <div class="card">
-   <div class="systemhead"><div><h3 id="selected-name">Free-market capitalism</h3><p id="selected-description"></p></div><button id="reset-system" class="smallbutton" type="button">Reset assumptions</button></div>
-   <div id="measure-bars" class="measurebars"></div>
-   <p id="collapse-count"></p>
-   <h3>Score through 100 years <span class="eyebrow">(your priorities)</span></h3>
-   <canvas id="scoreline" aria-label="Selected system score over 100 years with collapse years marked"></canvas>
-   <h3>Change this system’s assumptions</h3>
-   <div class="assumption-list" id="assumptions"></div>
-  </div>
- </section>
- <section class="section">
-  <h2>Three invented arrangements</h2>
-  <p class="section-intro">These are untested proposals, not established systems. Their descriptions and scores are deliberately provisional.</p>
-  <div class="specials" id="specials"></div>
- </section>
- <section class="section" id="luck">
-  <h2>Was it just luck?</h2>
-  <div class="card">
-   <p class="section-intro">Run 200 random centuries with these assumptions. Every century gives all systems the same events; random noise varies. Results are averages and middle 80% ranges, not predictions.</p>
-   <div class="monte"><button id="run-histories" type="button">Run 200 histories</button><span class="status" id="monte-status" aria-live="polite">Not run yet.</span></div>
-   <div class="results" id="monte-results"></div>
-  </div>
- </section>
- <section class="section card caveats">
-  <h2>What this can’t tell you</h2>
-  <ul>
-   <li>Real societies don’t fit in seven numbers, and the author chose the numbers.</li>
-   <li>The model assumes unchecked power breeds corruption, and that freedom and equality help stability. This tilts results towards democracies with safety nets.</li>
-   <li>Invented systems are untested and probably scored too kindly. One usually wins at equal weights because it was written to combine the best parts.</li>
-   <li>The communist ideal is scored as supporters imagine it; critics dispute that account.</li>
-   <li>Scores can’t show human cost: fascist and Soviet-style regimes killed millions.</li>
-  </ul>
- </section>
 </main>
-<footer class="wrap">A simplified model for discussion—not a forecast, proof, or ranking of people.</footer>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-(() => {
- "use strict";
- const SYSTEMS = [
-  ["Free-market capitalism","Markets and private ownership coordinate most production, with public rules and services varying by society.",[8,3,8,6,7,5,3]],
-  ["Social democracy","Private markets operate alongside broad public services, collective bargaining and social protections.",[7,7,8,8,7,7,6]],
-  ["Democratic socialism","Democratic institutions direct more economic ownership or investment toward social and worker goals.",[5,8,7,7,6,6,6]],
-  ["Soviet-style communism","A centralized one-party state directs most production and political institutions.",[5,7,1,1,2,7,2]],
-  ["State capitalism","The state guides or owns major firms while using markets to organize much economic activity.",[8,4,2,2,6,8,3]],
-  ["Fascism","An authoritarian nationalist state subordinates political pluralism and independent organizations to centralized rule.",[5,1,0,0,2,7,2]],
-  ["Libertarianism","A limited state leaves extensive room for individual liberty, private exchange and voluntary association.",[8,2,9,6,7,3,2]],
-  ["Anarcho-capitalism","Private property and voluntary contracts replace most or all state institutions.",[7,1,7,2,6,1,1]],
-  ["Social anarchism","Decentralized, voluntary communities coordinate shared resources and collective decisions.",[4,8,8,6,5,2,7]],
-  ["Communist ideal (theory, never reached)","A hypothetical classless and stateless society shares resources according to need.",[5,10,8,5,4,4,7]],
-  ["Trialism","Laws are treated as experiments and expire unless evidence supports keeping them.",[6,6,8,8,9,4,6]],
-  ["Commonwealth Model","Markets and worker shares coexist with a dividend from land and natural resources.",[7,7,8,8,6,5,8]],
-  ["The Archipelago","People choose a government as a membership, allowing different arrangements to coexist.",[7,5,9,6,8,3,5]],
-  ["The Relay","Under-35s oversee climate and long-term debt, ages 35–60 the economy, and over-60s courts and the constitution; any two can block the third.",[6,6,7,7,6,5,8]],
-  ["The Mortal State","Every company, ministry and party is wound up at 40, with assets split between its people and new founders.",[6,6,7,8,8,3,5]],
-  ["The Two-Coin Republic","Market coins buy goods; care coins earned through caregiving or volunteering alone fund campaigns and office.",[5,7,7,6,6,6,6]]
- ];
- const ASSUMPTION_NAMES=["Growth drive","Sharing","Liberty","Limits on power","Learning","Crisis teamwork","Care for nature"];
- const MEASURES=["Wealth","Equality","Freedom","Stability","Nature"];
- const DEFAULTS=SYSTEMS.map(s=>s[2].slice());
- const systems=SYSTEMS.map((s,i)=>({name:s[0],description:s[1],assumptions:s[2].slice(),initial:DEFAULTS[i].slice(),history:[],collapses:0}));
- const weights=[5,5,5,5,5];
- const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
- const $=id=>document.getElementById(id);
- let seed=0x16a2026, eventLog=[], year=0, playing=!reduced, speed=4, selected=0, scene=null, renderer=null, camera=null, islandWorld=null, islandGroups=[], islandMeshes=[], isDragging=false, dragged=false, lastPointer=null, yaw=0, cameraDistance=1, flyTarget=null, focusIndex=null, lastFrame=0, lastShownYear=-1;
- function rng(seedValue){let a=seedValue>>>0;return ()=>{a+=0x6D2B79F5;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
- function clamp(v){return Math.max(0,Math.min(100,v))}
- function noise(r,a){return (r()-0.5)*a}
- function makeEvents(random){
-  return Array.from({length:101},(_,y)=>{
-   if(y<3||random()>=.17)return null;
-   const names=["Financial crash","Pandemic","Long drought","War threat","Corruption scandal","Technology boom"];
-   return {name:names[Math.floor(random()*names.length)],z:.6+random()*.8};
-  });
- }
- function simulateAll(seedValue){
-  const events=makeEvents(rng(seedValue^0x9e3779b9));
-  systems.forEach((system,i)=>{
-   const random=rng(seedValue+Math.imul(i+1,0x45d9f3b));
-   const a=system.assumptions;
-   let w=0,P=30,equality=50,freedom=50,stability=60,nature=70,collapses=0;
-   const history=[snapshot()];
-   function snapshot(){const wealth=clamp(20+30*w);return {wealth,equality:clamp(equality),freedom:clamp(freedom),stability:clamp(stability),nature:clamp(nature),P:clamp(P),w,collapses}}
-   for(let y=1;y<=100;y++){
-    P=clamp(P+(95-8.5*a[3]-P)*.05+noise(random,2));
-    freedom=clamp(freedom+(10*a[2]*(1-P/250)-freedom)*.08+noise(random,2));
-    equality=clamp(equality+(20+7.5*a[1]-.15*P-equality)*.07+noise(random,2));
-    nature=clamp(nature-.12*a[0]+.11*a[6]+.02*a[4]+noise(random,1));
-    w+=(.4+.28*a[0]+.1*a[4]-.012*P-.01*(100-nature)+noise(random,2))/100;
-    let wealth=clamp(20+30*w),hit=0;
-    const event=events[y],z=event?.z;
-    const soft=1.3-.06*a[5]-.03*a[4];
-    if(event){
-     switch(event.name){
-      case "Financial crash":w-=.1*z*(.5+.08*a[0]);hit=11*z*soft;break;
-      case "Pandemic":w-=.05*z*soft;hit=15*z*soft;break;
-      case "Long drought":nature=clamp(nature-5*z);w-=.04*z;hit=12*z*(1.3-.05*a[6]-.03*a[5]);break;
-      case "War threat":w-=.06*z*soft;hit=17*z*(1.4-.09*a[5]);break;
-      case "Corruption scandal":hit=.3*z*P;P=clamp(P-z*a[3]);break;
-      case "Technology boom":w+=.012*z*(a[0]+a[4]);equality=clamp(equality-.6*z*(10-a[1]));break;
-     }
-    }
-    wealth=clamp(20+30*w);
-    stability=clamp(stability+(22+.25*equality+.25*freedom+.15*wealth+2*a[5]-.15*P-stability)*.1+noise(random,3)-hit);
-    if(stability<12){w-=.35;P=50;stability=38;equality=clamp(equality-5);collapses++}
-    history.push(snapshot());
-   }
-   system.history=history;system.collapses=collapses;
-  });
-  eventLog=events;
- }
- function score(state,ws=weights){
-  const total=ws.reduce((a,b)=>a+b,0);
-  if(!total)return MEASURES.reduce((sum,_,i)=>sum+state[["wealth","equality","freedom","stability","nature"][i]],0)/MEASURES.length;
-  return ws.reduce((sum,w,i)=>sum+w*state[["wealth","equality","freedom","stability","nature"][i]],0)/total;
- }
- function renderWeights(){
-  const host=$("weights");host.innerHTML="";
-  MEASURES.forEach((name,i)=>{
-   const box=document.createElement("div");box.className="weight";
-   box.innerHTML=`<label for="weight-${i}">${name}</label><output id="weight-value-${i}">${weights[i]}</output><input id="weight-${i}" type="range" min="0" max="10" value="${weights[i]}" aria-label="${name} priority">`;
-   box.querySelector("input").addEventListener("input",e=>{weights[i]=+e.target.value;$(`weight-value-${i}`).value=weights[i];updateRanking();drawScoreline()});
-   host.append(box);
-  });
- }
- function updateRanking(){
-  const ranked=systems.map((s,i)=>({s,i,v:score(s.history[Math.round(year)]||s.history[100])})).sort((a,b)=>b.v-a.v);
-  const list=$("rank-list");list.innerHTML="";
-  ranked.forEach((r,pos)=>{
-   const li=document.createElement("li"),button=document.createElement("button");
-   button.type="button";button.setAttribute("aria-label",`Select ${r.s.name}, score ${r.v.toFixed(1)}`);
-   button.innerHTML=`<span class="ranknum">${String(pos+1).padStart(2,"0")}</span><span class="rankname">${r.s.name}</span><span class="rankbar"><i style="width:${clamp(r.v)}%"></i></span><span class="rankscore">${r.v.toFixed(1)}</span>`;
-   button.addEventListener("click",()=>selectSystem(r.i,true));li.append(button);list.append(li);
-  });
- }
- function createAssumptions(){
-  const host=$("assumptions");host.innerHTML="";
-  ASSUMPTION_NAMES.forEach((name,i)=>{
-   const box=document.createElement("div");box.className="assumption";
-   box.innerHTML=`<label for="assumption-${i}">${name}</label><output id="assumption-value-${i}">${systems[selected].assumptions[i]}</output><input id="assumption-${i}" type="range" min="0" max="10" value="${systems[selected].assumptions[i]}" aria-label="${name} assumption">`;
-   box.querySelector("input").addEventListener("input",e=>{systems[selected].assumptions[i]=+e.target.value;$(`assumption-value-${i}`).value=e.target.value;rebuildHistory();});
-   host.append(box);
-  });
- }
- function selectSystem(i,fly){
-  selected=i;$("selected-name").textContent=systems[i].name;$("selected-description").textContent=systems[i].description;
-  createAssumptions();updateSelected();if(fly){flyTarget=i;focusIndex=i}
- }
- function updateSelected(){
-  const s=systems[selected],state=s.history[Math.round(year)]||s.history[100];
-  $("measure-bars").innerHTML=MEASURES.map((m,i)=>{const key=["wealth","equality","freedom","stability","nature"][i],v=state[key];return `<div class="measure"><span>${m}</span><span class="bar"><i style="width:${v}%"></i></span><strong>${Math.round(v)}</strong></div>`}).join("");
-  $("collapse-count").textContent=`${state.collapses} collapse${state.collapses===1?"":"s"} in this history (cumulative).`;
-  drawScoreline();
- }
- function drawScoreline(){
-  const canvas=$("scoreline"),ctx=canvas.getContext("2d");if(!ctx)return;
-  const rect=canvas.getBoundingClientRect(),dpr=devicePixelRatio||1;
-  canvas.width=Math.max(1,rect.width*dpr);canvas.height=Math.max(1,rect.height*dpr);
-  ctx.scale(dpr,dpr);const w=rect.width,h=rect.height,pad=22;
-  ctx.clearRect(0,0,w,h);ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--line");ctx.lineWidth=1;
-  for(let n=0;n<=4;n++){const y=pad+(h-pad*2)*n/4;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke()}
-  ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--muted");ctx.font="11px system-ui";ctx.fillText("100",2,pad+4);ctx.fillText("0",8,h-pad+4);ctx.fillText("0",pad,h-3);ctx.fillText("100",w-pad-20,h-3);
-  const hist=systems[selected].history;ctx.strokeStyle="#0e6872";ctx.lineWidth=2.5;ctx.beginPath();
-  hist.forEach((st,i)=>{const x=pad+(w-pad*2)*i/100,y=pad+(h-pad*2)*(1-score(st)/100);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke();
-  ctx.fillStyle="#d95c50";hist.forEach((st,i)=>{if(i>0&&st.collapses>hist[i-1].collapses){const x=pad+(w-pad*2)*i/100,y=pad+(h-pad*2)*(1-score(st)/100);ctx.beginPath();ctx.arc(x,y,3.5,0,Math.PI*2);ctx.fill()}});
- }
- function rebuildHistory(){simulateAll(seed);updateSceneData();updateRanking();updateSelected()}
- $("reset-system").addEventListener("click",()=>{systems[selected].assumptions=systems[selected].initial.slice();createAssumptions();rebuildHistory()});
- function refreshYearUi(){
-  const idx=Math.round(year);lastShownYear=idx;$("year").value=idx;$("year-count").textContent=`Year ${idx}`;
-  const event=eventLog[idx];
-  let collapseText="";const collapsed=systems.reduce((n,s)=>n+(s.history[idx]?.collapses||0),0);
-  if(collapsed)collapseText=` ${collapsed} collapse${collapsed===1?"":"s"} across the islands by this year.`;
-  $("event-note").textContent=idx===0?"A shared starting point. Press play to begin.":event?`Year ${idx}: shared event — ${event.name.toLowerCase()}.`:`Year ${idx}: no shared event.`+collapseText;
-  if(event&&collapseText)$("event-note").textContent+=collapseText;
-  updateRanking();updateSelected();
- }
- function updateYear(next){
-  year=Math.max(0,Math.min(100,next));refreshYearUi();updateSceneData();
- }
- $("year").addEventListener("input",e=>{playing=false;$("play").textContent="▶ Play";$("play").setAttribute("aria-label","Play simulation");updateYear(+e.target.value)});
- $("play").addEventListener("click",()=>{playing=!playing;if(year>=100&&playing)updateYear(0);$("play").textContent=playing?"❚❚ Pause":"▶ Play";$("play").setAttribute("aria-label",playing?"Pause simulation":"Play simulation")});
- $("speed").addEventListener("change",e=>speed=+e.target.value);
- $("new-history").addEventListener("click",()=>{seed=(seed+0x9e3779b9)>>>0;simulateAll(seed);updateYear(0);if(reduced){updateYear(100);playing=false;$("play").textContent="▶ Play"}});
- $("theme").addEventListener("click",()=>{const dark=document.documentElement.dataset.theme!=="dark";document.documentElement.dataset.theme=dark?"dark":"light";$("theme").textContent=dark?"☀ Theme":"☾ Theme";$("theme").setAttribute("aria-label",dark?"Switch to light theme":"Switch to dark theme");drawScoreline()});
- $("zoom-in").addEventListener("click",()=>{cameraDistance=Math.max(.6,cameraDistance*.82);resizeScene()});
- $("zoom-out").addEventListener("click",()=>{cameraDistance=Math.min(2,cameraDistance*1.22);resizeScene()});
- $("show-all").addEventListener("click",()=>{flyTarget=null;focusIndex=null;cameraDistance=1;resizeScene()});
- const specialRisks={
-  13:"Age groups may disagree, and a two-group veto can deadlock urgent action.",
-  14:"Frequent dissolution can disrupt expertise, continuity and long-term investment.",
-  15:"Making care a condition for political participation may exclude people and invite disputes over what counts as care."
- };
- function buildSpecials(){
-  $("specials").innerHTML="";
-  [13,14,15].forEach(i=>{const box=document.createElement("article");box.className="card special";box.innerHTML=`<h3>${systems[i].name}</h3><p>${systems[i].description}</p><p class="risk"><strong>Main risk:</strong> ${specialRisks[i]}</p><button type="button">See its island</button>`;box.querySelector("button").addEventListener("click",()=>{selectSystem(i,true);$("selected").scrollIntoView({behavior:reduced?"auto":"smooth"})});$("specials").append(box)});
- }
- function runHistories(){
-  const button=$("run-histories"),status=$("monte-status"),results=$("monte-results");
-  button.disabled=true;status.textContent="Running 200 shared-event histories…";
-  setTimeout(()=>{
-   const values=systems.map(()=>({scores:[],collapses:0}));
-   for(let n=0;n<200;n++){
-    const events=makeEvents(rng((seed^Math.imul(n+1,0x27d4eb2d))>>>0));
-    systems.forEach((s,i)=>{
-     const random=rng((seed^Math.imul(n+1,0x165667b1)^Math.imul(i+1,0x45d9f3b))>>>0),a=s.assumptions;
-     let w=0,P=30,equality=50,freedom=50,stability=60,nature=70,collapses=0;
-     for(let y=1;y<=100;y++){
-      P=clamp(P+(95-8.5*a[3]-P)*.05+noise(random,2));
-      freedom=clamp(freedom+(10*a[2]*(1-P/250)-freedom)*.08+noise(random,2));
-      equality=clamp(equality+(20+7.5*a[1]-.15*P-equality)*.07+noise(random,2));
-      nature=clamp(nature-.12*a[0]+.11*a[6]+.02*a[4]+noise(random,1));
-      w+=(.4+.28*a[0]+.1*a[4]-.012*P-.01*(100-nature)+noise(random,2))/100;
-      let hit=0;const ev=events[y],z=ev?.z,soft=1.3-.06*a[5]-.03*a[4];
-      if(ev)switch(ev.name){
-       case "Financial crash":w-=.1*z*(.5+.08*a[0]);hit=11*z*soft;break;
-       case "Pandemic":w-=.05*z*soft;hit=15*z*soft;break;
-       case "Long drought":nature=clamp(nature-5*z);w-=.04*z;hit=12*z*(1.3-.05*a[6]-.03*a[5]);break;
-       case "War threat":w-=.06*z*soft;hit=17*z*(1.4-.09*a[5]);break;
-       case "Corruption scandal":hit=.3*z*P;P=clamp(P-z*a[3]);break;
-       case "Technology boom":w+=.012*z*(a[0]+a[4]);equality=clamp(equality-.6*z*(10-a[1]));break;
-      }
-      const wealth=clamp(20+30*w);
-      stability=clamp(stability+(22+.25*equality+.25*freedom+.15*wealth+2*a[5]-.15*P-stability)*.1+noise(random,3)-hit);
-      if(stability<12){w-=.35;P=50;stability=38;equality=clamp(equality-5);collapses++}
-     }
-     values[i].scores.push(score({wealth:clamp(20+30*w),equality,freedom,stability,nature}));values[i].collapses+=collapses;
-    });
-   }
-   const rows=values.map((v,i)=>{v.scores.sort((a,b)=>a-b);return {name:systems[i].name,avg:v.scores.reduce((a,b)=>a+b,0)/200,lo:v.scores[19],hi:v.scores[179],collapses:v.collapses/200}}).sort((a,b)=>b.avg-a.avg);
-   results.innerHTML=`<table><thead><tr><th>System</th><th>Average final score</th><th>Middle 80% range</th><th>Average collapses</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.name}</td><td>${r.avg.toFixed(1)}</td><td>${r.lo.toFixed(1)}–${r.hi.toFixed(1)}</td><td>${r.collapses.toFixed(2)}</td></tr>`).join("")}</tbody></table>`;
-   status.textContent="Complete: 200 centuries, with shared events within each century.";button.disabled=false;
-  },30);
- }
- $("run-histories").addEventListener("click",runHistories);
- function initScene(){
-  if(!window.THREE){showFallback("The 3D library couldn’t load. Rankings, charts, controls and simulation data are still available.");return}
-  try{
-   const T=THREE,canvas=$("scene");
-   renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setClearColor(0x000000,0);
-   scene=new T.Scene();scene.fog=new T.Fog(0x0e6872,55,110);
-   islandWorld=new T.Group();scene.add(islandWorld);
-   camera=new T.OrthographicCamera(-18,18,18,-18,.1,150);camera.position.set(0,29,30);camera.lookAt(0,0,0);
-   scene.add(new T.HemisphereLight(0xfff1cf,0x0e6872,2.15));
-   const sun=new T.DirectionalLight(0xffdf9a,2.2);sun.position.set(-15,30,18);scene.add(sun);
-   const sea=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x0e6872,roughness:.65}));sea.rotation.x=-Math.PI/2;sea.position.y=-.45;scene.add(sea);
-   const geo=new T.CylinderGeometry(3.35,3.6,.7,9,1), landGeo=new T.CylinderGeometry(3.2,3.4,.28,9,1);
-   systems.forEach((s,i)=>{
-    const group=new T.Group();const x=(i%4-1.5)*8.2,z=(Math.floor(i/4)-1.5)*8.2;group.position.set(x,0,z);islandWorld.add(group);islandGroups.push(group);
-    const shore=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xffb52e,flatShading:true,roughness:1}));shore.position.y=-.08;group.add(shore);
-    const land=new T.Mesh(landGeo,new T.MeshStandardMaterial({color:0x57985f,flatShading:true,roughness:1}));land.position.y=.35;group.add(land);
-    const buildingGeo=new T.BoxGeometry(1,1,1), buildingMat=new T.MeshStandardMaterial({color:0xd9a96f,flatShading:true});
-    const buildings=new T.InstancedMesh(buildingGeo,buildingMat,10);buildings.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(buildings);islandMeshes.push({group,shore,land,buildings,treeMeshes:[],wall:null,marker:null});
-    const treeGeo=new T.ConeGeometry(.24,.9,5),treeMat=new T.MeshStandardMaterial({color:0x226044,flatShading:true});
-    const trees=new T.InstancedMesh(treeGeo,treeMat,16);trees.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(trees);islandMeshes[i].trees=trees;
-    const wall=new T.Mesh(new T.CylinderGeometry(3.55,3.55,1,12,1,true),new T.MeshStandardMaterial({color:0xe6d6b2,roughness:1}));group.add(wall);islandMeshes[i].wall=wall;
-    const markerCanvas=document.createElement("canvas");markerCanvas.width=128;markerCanvas.height=128;const c=markerCanvas.getContext("2d");c.fillStyle="#fff";c.beginPath();c.arc(64,64,52,0,Math.PI*2);c.fill();c.fillStyle="#0e6872";c.font="bold 60px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillText(String(i+1),64,66);
-    const sprite=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(markerCanvas),depthTest:false}));sprite.scale.set(1.25,1.25,1);group.add(sprite);islandMeshes[i].marker=sprite;
-   });
-   updateSceneData();resizeScene();
-   const ro=new ResizeObserver(resizeScene);ro.observe($("webgl-root"));
-   canvas.addEventListener("pointerdown",e=>{isDragging=true;dragged=false;lastPointer={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
-   canvas.addEventListener("pointermove",e=>{if(!isDragging||!lastPointer)return;const dx=e.clientX-lastPointer.x,dy=e.clientY-lastPointer.y;if(Math.hypot(e.clientX-canvas._startX,e.clientY-canvas._startY)>6)dragged=true;if(Math.abs(dx)>Math.abs(dy)){yaw+=dx*.008;islandWorld.rotation.y=yaw}lastPointer={x:e.clientX,y:e.clientY}});
-   canvas.addEventListener("pointerdown",e=>{canvas._startX=e.clientX});
-   canvas.addEventListener("pointerup",e=>{if(isDragging&&!dragged){const rect=canvas.getBoundingClientRect(),pointer=new T.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1),ray=new T.Raycaster();ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(islandGroups,true);if(hits.length){const target=hits[0].object;const idx=islandGroups.findIndex(g=>g===target||g===target.parent);if(idx>=0)selectSystem(idx,true)}}isDragging=false;lastPointer=null});
-   canvas.addEventListener("pointercancel",()=>{isDragging=false;lastPointer=null});
-  }catch(e){showFallback("3D rendering isn’t available in this browser. The rankings, charts and simulation controls still work.");}
- }
- function showFallback(message){const root=$("webgl-root");root.innerHTML=`<div class="scene-fallback" role="status">${message}</div>`}
- function resizeScene(){
-  if(!renderer||!camera)return;const canvas=$("scene"),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
-  renderer.setSize(w,h,false);const aspect=w/h;camera.left=-18*aspect*cameraDistance;camera.right=18*aspect*cameraDistance;camera.top=18*cameraDistance;camera.bottom=-18*cameraDistance;camera.updateProjectionMatrix();
- }
- function updateSceneData(){
-  if(!scene)return;const T=THREE,t=Math.floor(year),alpha=year-t,mat=new T.Matrix4(),pos=new T.Vector3(),quat=new T.Quaternion(),scale=new T.Vector3();
-  systems.forEach((s,i)=>{
-   const a=s.history[Math.min(t,100)],b=s.history[Math.min(t+1,100)],v={};
-   ["wealth","equality","freedom","stability","nature"].forEach(k=>v[k]=a[k]+(b[k]-a[k])*alpha);
-   const item=islandMeshes[i],green=new T.Color().setRGB(.18+.28*v.nature/100,.35+.42*v.nature/100,.18+.18*v.nature/100);
-   item.land.material.color.copy(green);item.shore.material.color.setRGB(1,(v.stability/100)*.65,.18+(1-v.stability/100)*.08);
-   const inequality=100-v.equality,base=.18+v.wealth/100*1.75;
-   for(let n=0;n<10;n++){const ang=n*2.399,rad=.6+(n%4)*.48;const variation=(.35+(n*7%11)/10)*(inequality/100)+(.75)*(v.equality/100);const height=Math.max(.12,base*variation);pos.set(Math.cos(ang)*rad,.49+height/2,Math.sin(ang)*rad);scale.set(.38,height,.38);mat.compose(pos,quat,scale);item.buildings.setMatrixAt(n,mat)}
-   item.buildings.instanceMatrix.needsUpdate=true;
-   item.wall.scale.y=Math.max(.06,(100-v.freedom)/100*2.5);item.wall.position.y=.48+item.wall.scale.y/2;item.wall.material.color.setHex(0xdacdaa);
-   const treeCount=Math.round(2+v.nature/7.2);
-   for(let n=0;n<16;n++){const ang=n*2.4,rad=1.0+(n%4)*.44;const visible=n<treeCount;pos.set(Math.cos(ang)*rad,visible?.8:0,Math.sin(ang)*rad);scale.setScalar(visible?(.45+v.nature/200):0);mat.compose(pos,quat,scale);item.trees.setMatrixAt(n,mat)}
-   item.trees.instanceMatrix.needsUpdate=true;
-   item.marker.position.y=3.3+base*.45;
-  });
- }
- function animate(now){
-  requestAnimationFrame(animate);const dt=Math.min(.1,(now-lastFrame)/1000||0);lastFrame=now;
-  if(playing){const previous=Math.round(year);year=Math.min(100,year+dt*speed);if(Math.round(year)!==previous)refreshYearUi();updateSceneData();if(year>=100){playing=false;$("play").textContent="▶ Play";$("play").setAttribute("aria-label","Play simulation")}}
-  if(camera&&renderer){
-   if(flyTarget!==null){const target=islandGroups[flyTarget].getWorldPosition(new THREE.Vector3());camera.position.x+=(target.x-camera.position.x)*.055;camera.position.z+=(target.z+19*cameraDistance-camera.position.z)*.055;camera.position.y+=(17*cameraDistance-camera.position.y)*.055;cameraDistance+=(.58-cameraDistance)*.055;camera.lookAt(target.x,0,target.z);if(Math.abs(camera.position.x-target.x)<.12)flyTarget=null;resizeScene()}
-   if(flyTarget===null&&focusIndex!==null){const target=islandGroups[focusIndex].getWorldPosition(new THREE.Vector3());camera.lookAt(target.x,0,target.z)}
-   if(focusIndex===null){camera.position.x+=(0-camera.position.x)*.025;camera.position.z+=(30*cameraDistance-camera.position.z)*.025;camera.position.y+=(29*cameraDistance-camera.position.y)*.025;camera.lookAt(camera.position.x,0,camera.position.z-30*cameraDistance)}
-   renderer.render(scene,camera);
-  }
- }
- function init(){
-  renderWeights();buildSpecials();simulateAll(seed);selectSystem(0,false);updateRanking();
-  if(reduced){updateYear(100);playing=false;$("play").textContent="▶ Play";$("play").setAttribute("aria-label","Play simulation")}
-  else{$("play").textContent="❚❚ Pause"}
-  initScene();requestAnimationFrame(animate);window.addEventListener("resize",()=>{resizeScene();drawScoreline()});
- }
- init();
-})();
-</script>
+<footer>A simplified model for discussion. Not a forecast, a proof, or a ranking of people.</footer>
+
+<script src="js/vendor/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/model.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>
