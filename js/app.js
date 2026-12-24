@@ -138,9 +138,15 @@
   // Hold the year on screen while a name is pressed. A name that moves before the release loses the click or passes it on.
   let pressed = false, letGo = 0;
   function release() { clearTimeout(letGo); if (pressed) { pressed = false; setYear(year); } }
-  addEventListener("pointerdown", e => { clearTimeout(letGo); if (e.target.closest("#leaders, #rank-list, .labels")) pressed = true; else release(); });
-  addEventListener("pointerup", () => { letGo = setTimeout(release, 300); }); // a touch screen sends the click a little later
-  ["click", "pointercancel", "contextmenu"].forEach(type => addEventListener(type, release));
+  function press(e) { clearTimeout(letGo); if (e.target.closest("#leaders, #rank-list, .labels")) pressed = true; else release(); }
+  function lift() { clearTimeout(letGo); letGo = setTimeout(release, 300); } // a touch screen sends the click a little later
+  addEventListener("pointerdown", press);
+  addEventListener("pointerup", lift);
+  // The space bar clicks on release too.
+  addEventListener("keydown", e => { if (e.key === " ") press(e); });
+  addEventListener("keyup", e => { if (e.key === " ") lift(); });
+  // Nothing more to wait for. A window that loses the focus never hears of the release.
+  ["click", "pointercancel", "contextmenu", "blur"].forEach(type => addEventListener(type, release));
 
   function setYear(value) {
     year = Math.max(0, Math.min(100, value));

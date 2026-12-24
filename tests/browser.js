@@ -229,6 +229,33 @@ for (const [where, list, touch] of [["the list of leaders", "#leaders button"], 
   });
 }
 
+check("the space bar on a leader chooses that system, even if the year changes before the release", { size: [1280, 800] }, async page => {
+  const { a, b, name } = await falling(page), year = () => page.textContent("#year-count"), change = y => page.evaluate(y => GovApp.setYear(y), y);
+  await page.evaluate(([name, year]) => { look.year(year); look.find("#leaders button", name).focus(); }, [name, a]);
+  await page.keyboard.down("Space"); await change(b); await frames(page); await page.keyboard.up("Space");
+  assert.strictEqual(await chosenName(page), name);
+  assert.strictEqual(await year(), String(b), "the year on screen did not catch up");
+  // There is no click if the focus moves on before the release, and no release at all if another window gets it.
+  for (const [what, leave] of [["the focus", async () => { await page.keyboard.press("Tab"); await page.keyboard.up("Space"); }], ["the window", () => page.evaluate(() => dispatchEvent(new Event("blur")))]]) {
+    await page.evaluate(() => document.querySelector("#leaders button").focus()); await change(a);
+    await page.keyboard.down("Space"); await change(b);
+    assert.strictEqual(await year(), String(a), "the year does not wait for the release");
+    await leave();
+    await page.waitForFunction(y => document.querySelector("#year-count").textContent === y, String(b), { timeout: 5000 }).catch(() => assert.fail(`the year still waits after ${what} has gone elsewhere`));
+  }
+});
+
+check("the year waits a moment after a finger lifts, because the click comes later", { size: [390, 844], touch: true }, async page => {
+  const years = await page.evaluate(async () => {
+    look.year(30);
+    const row = document.querySelector("#rank-list button"), send = type => row.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "touch" }));
+    const wait = ms => new Promise(done => setTimeout(done, ms)), year = () => +document.querySelector("#year-count").textContent;
+    send("pointerdown"); GovApp.setYear(60); send("pointerup");
+    await wait(60); const early = year(); await wait(400); return [early, year()];
+  });
+  assert.deepStrictEqual(years, [30, 60]);
+});
+
 check("a press on Details works, even if the year changes before the release", { size: [1280, 800] }, async page => {
   await page.evaluate(() => { look.year(30); GovApp.select(6, true); });
   const button = await page.locator("#peek button").boundingBox();
