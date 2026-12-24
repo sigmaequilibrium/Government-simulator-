@@ -30,7 +30,8 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:28px;margin:0
 
 .stage{position:relative;height:calc(100svh - 59px);min-height:540px;max-height:1100px;overflow:hidden;background:linear-gradient(#8fcbe0,#b8e2e6 60%)}
 [data-theme=dark] .stage{background:linear-gradient(#050c1c,#182c4a 60%)}
-#world{position:absolute;inset:0}
+/* Isolated, so that no name on the map can lie on top of the panels. */
+#world{position:absolute;inset:0;isolation:isolate}
 #world canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .fallback{display:grid;place-items:center;height:100%;padding:24px;text-align:center}
 .labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -53,7 +54,7 @@ input[type=range]{width:100%;accent-color:var(--accent);min-height:28px;margin:0
 .leaders button{width:100%;display:flex;gap:8px;align-items:center;min-height:30px;padding:2px 0;background:none;color:inherit;font-size:.88rem;text-align:left;border-radius:8px}
 .leaders button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--family);flex:none}
-.ticker{left:16px;bottom:96px;display:flex;gap:14px;align-items:center;padding:10px 18px 10px 14px;max-width:min(520px,calc(100% - 32px))}
+.ticker{left:16px;bottom:96px;display:flex;gap:14px;align-items:center;padding:10px 18px 10px 14px;max-width:330px}
 .ticker p{margin:0;font-weight:700}
 .ticker p+p{font-weight:500;font-size:.85rem;color:var(--muted)}
 .year{text-align:center;min-width:62px}
@@ -165,27 +166,40 @@ td.range{width:40%;min-width:160px}
 .card li{margin:7px 0}
 footer{text-align:center;color:var(--muted);padding:24px 16px 40px;font-size:.9rem}
 
+/* Here the map and the panels don't fit side by side, so the year takes the place of the heading once that has faded. js/scene.js moves the map under the same condition. */
+@media(max-width:1279px),(max-width:1599px) and (max-aspect-ratio:3/2){
+  .ticker{top:16px;bottom:auto;max-width:min(520px,calc(100% - 260px))}
+  /* The chosen island's name can lie on the heading too, so it also waits. */
+  .stage:not(.running):not(.focused) .ticker,.stage:not(.running):not(.focused) .label.selected{visibility:hidden}
+  /* The heading keeps to one line above the first row of islands, where a line is long enough. */
+  @media(orientation:landscape),(min-width:1001px){
+    .hero,.hero p{max-width:none}
+    .hero br{display:none}
+  }
+}
 @media(max-width:1000px){
   .legend{grid-template-columns:repeat(2,minmax(0,1fr))}
   .leaders{display:none}
   .dock{flex-wrap:wrap}
   .timeline{order:-1;flex-basis:100%}
-  .ticker{bottom:138px}
   .peek{bottom:auto;top:12px;right:12px;width:220px}
 }
 @media(max-width:700px){
   .wrap{width:calc(100% - 20px)}
-  .topbar{gap:8px}
+  .topbar{gap:6px}
+  .topbar nav{flex:1;gap:0;justify-content:space-between}
   .brand{font-size:0}.brand span{font-size:1.4rem}
-  .topbar nav a{padding:5px 8px;font-size:.9rem}
+  .topbar nav a{padding:5px;font-size:.84rem}
   .stage{height:calc(100svh - 90px);min-height:520px}
   .hero{max-width:90%}
   .hero p:last-child{display:none}
   .dock{left:8px;right:8px;bottom:8px;gap:6px;justify-content:space-between}
   .dock button,.dock select{padding:6px 10px;font-size:.85rem;min-height:36px}
   .play{min-width:92px}
-  .zoom{display:none}
-  .ticker{left:8px;bottom:118px;max-width:calc(100% - 16px)}
+  .zoom{position:absolute;right:0;bottom:calc(100% + 6px)}
+  .zoom button:not(#show-all){display:none}
+  .zoom #show-all{background:var(--card)}
+  .ticker{left:8px;top:8px;max-width:calc(100% - 16px);padding:6px 14px 6px 10px}
   .year strong{font-size:1.7rem}
   .peek{display:none}
   .grid,.ranklayout{grid-template-columns:minmax(0,1fr)}
@@ -202,6 +216,20 @@ footer{text-align:center;color:var(--muted);padding:24px 16px 40px;font-size:.9r
   td:nth-child(2){white-space:normal}
   td.range{min-width:96px;width:34%}
 }
+@media(max-width:350px){
+  .brand{display:none}
+  .dock{gap:4px;padding:10px 8px}
+  .dock button,.dock select{padding:6px 7px;font-size:.8rem}
+  .play{min-width:0}
+}
+/* Held sideways there is room for all the controls in one row, and none to spare for a second. */
+@media(min-width:560px) and (max-width:1000px) and (orientation:landscape){
+  .dock{flex-wrap:nowrap}
+  .timeline{order:0;flex-basis:0}
+  .zoom{position:static}
+}
+/* Fingers can pinch to zoom, and the timeline needs the room. */
+@media(max-width:800px) and (orientation:landscape) and (hover:none){.zoom button:not(#show-all){display:none}}
 /* The bar gives its numbers on hover, so print them where nothing can hover or the bar is too small to read. */
 @media(max-width:700px),(hover:none){.range small{display:block}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

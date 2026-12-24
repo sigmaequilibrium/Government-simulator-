@@ -4,6 +4,7 @@
   "use strict";
 
   const SPACING = 9.6, R = 3.5, BUILDINGS = 20, TREES = 34, WALL = 28;
+  const CLOSE = 46; // nearer than this, the camera is looking at a few islands and every one gets its name
   const WEATHER = {
     none: { sun: 0xffe2ad, power: 1.15, water: 0, tint: null },
     crash: { sun: 0xc4ccd8, power: 0.7, water: 0, tint: 0x8b94a3 },
@@ -22,7 +23,8 @@
     const T = root.THREE;
     const { onSelect, onHover, rng } = options;
     // Tall screens get a tall archipelago.
-    const COLS = container.clientWidth < container.clientHeight * .9 ? 4 : 6;
+    const columns = () => container.clientWidth < container.clientHeight * .9 ? 4 : 6;
+    let COLS = columns();
     const small = matchMedia("(max-width: 700px)").matches;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -30,7 +32,7 @@
     renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, small ? 1.5 : 2));
     renderer.shadowMap.enabled = !small;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
-    renderer.domElement.setAttribute("aria-label", "Thirty-six islands, one per system. Click an island to select it; drag to turn the view.");
+    renderer.domElement.setAttribute("aria-label", data.SYSTEMS.length + " islands, one per system. Click an island to select it; drag to turn the view.");
     renderer.domElement.setAttribute("role", "img");
     container.appendChild(renderer.domElement);
 
@@ -150,7 +152,13 @@
 
     // ---- islands --------------------------------------------------------
     const world = new T.Group(); scene.add(world);
-    const rows = Math.ceil(data.SYSTEMS.length / COLS);
+    let rows = Math.ceil(data.SYSTEMS.length / COLS);
+    // Places in the grid. An island's nudge is its own small offset, so that the rows don't look ruled.
+    const spot = (i, nudge) => {
+      const row = Math.floor(i / COLS), col = i % COLS;
+      return { x: (col - (COLS - 1) / 2) * SPACING + (row % 2 ? 1.6 : -1.6) + nudge.x, z: (row - (rows - 1) / 2) * SPACING * .93 + nudge.z };
+    };
+    const lane = n => (n % (rows + 1) - rows / 2) * SPACING * .93;
     const familyColor = Object.fromEntries(data.FAMILIES.map(f => [f.id, f.color]));
     const bodyGeo = box(1, 1, 1); bodyGeo.translate(0, .5, 0);
     const roofGeo = cone(.72, 1, 4); roofGeo.rotateY(Math.PI / 4); roofGeo.translate(0, .5, 0);
@@ -184,9 +192,8 @@
 
     const islands = data.SYSTEMS.map((sys, i) => {
       const rand = rng(1000 + i * 97);
-      const group = new T.Group();
-      const row = Math.floor(i / COLS), col = i % COLS;
-      group.position.set((col - (COLS - 1) / 2) * SPACING + (row % 2 ? 1.6 : -1.6) + (rand() - .5), 0, (row - (rows - 1) / 2) * SPACING * .93 + (rand() - .5));
+      const group = new T.Group(), nudge = { x: rand() - .5, z: rand() - .5 };
+      Object.assign(group.position, spot(i, nudge));
       world.add(group);
       const p1 = rand() * 7, p2 = rand() * 7;
       const shape = a => R * (1 + .09 * Math.sin(3 * a + p1) + .06 * Math.sin(5 * a + p2));
@@ -255,7 +262,7 @@
       label.addEventListener("click", () => onSelect(i));
       labelLayer.appendChild(label);
 
-      return { group, grass, rock, shore, bodies, roofs, pines, leaves, wall, plots, groves, shape, cloth, smoke, shock, blades, label, family: sys.family, rank: 99, quake: 0, shown: null, pollution: 0 };
+      return { group, nudge, grass, rock, shore, bodies, roofs, pines, leaves, wall, plots, groves, shape, cloth, smoke, shock, blades, label, family: sys.family, rank: 99, quake: 0, shown: null, pollution: 0 };
     });
 
     const halo = new T.Mesh(new T.TorusGeometry(4.6, .09, 8, 72), new T.MeshBasicMaterial({ color: 0xffffff }));
@@ -282,17 +289,21 @@
     const boatGeo = merge([[box(1.1, .22, .42), 0x7a4a32, 0, .12, 0], [cone(.22, .4, 4), 0x7a4a32, .72, .12, 0, 0, 0, -Math.PI / 2], [cyl(.025, .025, .9, 5), 0x3d3530, 0, .65, 0], [cone(.42, .8, 3), 0xffffff, .02, .72, 0]]);
     const boats = Array.from({ length: 14 }, (_, n) => {
       const boat = new T.Mesh(boatGeo, landmarkMat), rand = rng(900 + n);
-      boat.userData = { lane: (n % (rows + 1) - rows / 2) * SPACING * .93, offset: rand() * 80, speed: (.6 + rand()) * (n % 2 ? 1 : -1), extra: n >= 6 };
+      boat.userData = { lane: lane(n), offset: rand() * 80, speed: (.6 + rand()) * (n % 2 ? 1 : -1), extra: n >= 6 };
       scene.add(boat); return boat;
     });
-    function cloudOfPoints(count, spread, height, base, size) {
+    // Points closer to the middle than hole are pushed out to it.
+    function cloudOfPoints(count, spread, height, base, size, hole = 0) {
       const rand = rng(count), pos = new Float32Array(count * 3);
-      for (let i = 0; i < count; i++) pos.set([(rand() - .5) * spread, base + rand() * height, (rand() - .5) * spread], i * 3);
+      for (let i = 0; i < count; i++) {
+        const x = (rand() - .5) * spread, y = base + rand() * height, z = (rand() - .5) * spread, out = Math.max(1, hole / Math.hypot(x, z));
+        pos.set([x * out, y, z * out], i * 3);
+      }
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3));
       const pts = new T.Points(g, new T.PointsMaterial({ color: 0xffffff, size, transparent: true, opacity: .8, depthWrite: false, fog: false }));
       pts.userData = { base, height }; pts.visible = false; pts.frustumCulled = false; scene.add(pts); return pts;
     }
-    const stars = cloudOfPoints(500, 420, 90, 30, .7);
+    const stars = cloudOfPoints(500, 640, 60, 0, .7, 370); // beyond the corners of the sea, so never in front of the map
     const rain = cloudOfPoints(small ? 500 : 1400, 80, 24, 0, .14);
     const sparks = cloudOfPoints(260, 66, 7, 1, .32);
 
@@ -301,20 +312,41 @@
     const goal = Object.assign({}, view);
     let fit = 70, selected = -1, hovered = -1, filter = null, weather = "none", night = false, width = 1, height = 1;
 
-    function overview() {
-      goal.theta = 0; goal.phi = .7; goal.dist = fit; goal.x = width > 1000 ? -5 : 0; goal.z = COLS === 4 ? 7 : 3.5;
+    // On these screens the map and the panels don't fit side by side. The style sheet moves the year under the same condition.
+    const crowded = matchMedia("(max-width:1279px),(max-width:1599px) and (max-aspect-ratio:3/2)");
+    let middle = { x: 0, z: 0 };
+    function overview() { Object.assign(goal, { theta: 0, phi: .7, dist: fit }, middle); }
+    function shift(dx, dz) { for (const v of [view, goal]) { v.x += dx; v.z += dz; } }
+    // Lay the islands out again for another number of columns, keeping the one that is close up in front of the camera.
+    function rearrange() {
+      const away = it => Math.hypot(it.group.position.x - goal.x, it.group.position.z - goal.z);
+      const near = islands.reduce((a, b) => away(b) < away(a) ? b : a).group.position, { x, z } = near;
+      COLS = columns(); rows = Math.ceil(data.SYSTEMS.length / COLS);
+      islands.forEach((it, i) => Object.assign(it.group.position, spot(i, it.nudge)));
+      boats.forEach((boat, n) => { boat.userData.lane = lane(n); });
+      if (goal.dist < CLOSE) shift(near.x - x, near.z - z);
     }
     function resize() {
-      width = container.clientWidth; height = container.clientHeight;
-      if (!width || !height) return;
+      const w = container.clientWidth, h = container.clientHeight;
+      if (!w || !h) return;
+      const whole = goal.dist > fit - .5, was = { fit, middle };
+      width = w; height = h;
       renderer.setSize(width, height, false);
       camera.aspect = width / height; camera.updateProjectionMatrix();
-      const wasFit = Math.abs(goal.dist - fit) < .5;
-      const half = Math.tan(camera.fov * Math.PI / 360);
-      // Leave room for the header text and the control bar that float over the map.
-      const wide = COLS * SPACING + 4, deep = rows * SPACING * .93 + 4;
-      fit = Math.min(190, Math.max(wide / (2 * half * camera.aspect), deep / (2 * half)) * (COLS === 4 ? 1.24 : 1));
-      if (wasFit) goal.dist = view.dist = fit;
+      const turned = columns() !== COLS;
+      if (turned) rearrange();
+      const half = Math.tan(camera.fov * Math.PI / 360), tall = COLS === 4;
+      // Leave room for the header text and the control bar that float over the map. They take a larger share of a low stage.
+      const back = tall ? 1.24 : crowded.matches ? Math.max(1.1, 650 / height) : 1;
+      // The front row is nearer, so it looks wider than the others.
+      const wide = (COLS * SPACING + 4) * (tall ? 1 : 1.1), deep = rows * SPACING * .93 + 4;
+      fit = Math.min(190, Math.max(wide / (2 * half * camera.aspect), deep / (2 * half)) * back);
+      // "Leading now" is only there above 1000 px. In a crowded place the map moves out from under it.
+      middle = tall ? { x: 0, z: 7 } : crowded.matches ? { x: width > 1000 ? 5 : 0, z: 1.5 } : { x: -5, z: 3.5 };
+      if (whole) {
+        for (const v of [view, goal]) v.dist *= fit / was.fit;
+        shift(middle.x - was.middle.x, middle.z - was.middle.z);
+      } else if (turned && goal.dist >= CLOSE) overview();
     }
     new ResizeObserver(resize).observe(container);
     resize(); overview(); view.dist = goal.dist = fit; view.phi = goal.phi; view.z = goal.z; view.x = goal.x;
@@ -433,7 +465,7 @@
 
     const screen = new T.Vector3();
     function labels() {
-      const close = view.dist < 46;
+      const close = view.dist < CLOSE;
       islands.forEach((it, i) => {
         const dim = filter && it.family !== filter;
         const named = i === selected || (!dim && (close || it.rank < 3)), show = named || i === hovered;
@@ -507,7 +539,7 @@
         b.position.set(x, water.position.y + Math.sin(live * 2 + u.offset) * .05, u.lane);
         b.rotation.set(Math.sin(live * 1.7 + u.offset) * .07, u.speed > 0 ? 0 : Math.PI, 0);
       });
-      if (rain.visible) {
+      if (rain.visible && !reduced) {
         const p = rain.geometry.attributes.position;
         for (let k = 0; k < p.count; k++) { let y = p.getY(k) - dt * 22; if (y < 0) y += rain.userData.height; p.setY(k, y); }
         p.needsUpdate = true;
