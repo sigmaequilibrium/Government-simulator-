@@ -314,6 +314,7 @@
 
     // On these screens the map and the panels don't fit side by side. The style sheet moves the year under the same condition.
     const crowded = matchMedia("(max-width:1279px),(max-width:1599px) and (max-aspect-ratio:3/2)");
+    const narrow = matchMedia("(max-width:1000px)"); // and here it hides "Leading now"
     let middle = { x: 0, z: 0 };
     function overview() { Object.assign(goal, { theta: 0, phi: .7, dist: fit }, middle); }
     function shift(dx, dz) { for (const v of [view, goal]) { v.x += dx; v.z += dz; } }
@@ -341,8 +342,8 @@
       // The front row is nearer, so it looks wider than the others.
       const wide = (COLS * SPACING + 4) * (tall ? 1 : 1.1), deep = rows * SPACING * .93 + 4;
       fit = Math.min(190, Math.max(wide / (2 * half * camera.aspect), deep / (2 * half)) * back);
-      // "Leading now" is only there above 1000 px. In a crowded place the map moves out from under it.
-      middle = tall ? { x: 0, z: 7 } : crowded.matches ? { x: width > 1000 ? 5 : 0, z: 1.5 } : { x: -5, z: 3.5 };
+      // In a crowded place the map moves out from under "Leading now", where that is shown.
+      middle = tall ? { x: 0, z: 7 } : crowded.matches ? { x: narrow.matches ? 0 : 5, z: 1.5 } : { x: -5, z: 3.5 };
       if (whole) {
         for (const v of [view, goal]) v.dist *= fit / was.fit;
         shift(middle.x - was.middle.x, middle.z - was.middle.z);

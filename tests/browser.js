@@ -8,7 +8,8 @@ const { chromium } = require("playwright");
 
 const PAGE = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
 let browser;
-before(async () => { browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] }); });
+// The test browser would hide the scrollbar, and a real one takes room from the map.
+before(async () => { browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"], ignoreDefaultArgs: ["--hide-scrollbars"] }); });
 after(() => browser.close());
 
 // Runs in the page before its own scripts. It keeps hold of the 3D scene and answers the questions the tests ask.
@@ -46,12 +47,13 @@ function helpers(draw) {
     inView() { const map = box($("#world")); return look.spots().filter(p => p.x > map.left && p.x < map.right && p.y > map.top && p.y < map.bottom).length; },
     ranking: () => all("#rank-list .name").map(e => e.textContent),
     find: (list, name) => all(list).find(e => shown(e) && nameOf(e) === name),
-    // Islands and leaders' names that are more than a quarter hidden in any year, and islands more than a tenth under the heading.
+    // Islands and leaders' names that are more than a quarter hidden in any year, islands more than a tenth under the heading, and panels on the heading.
     hidden() {
       const found = new Set(), rings = [[0, 1], [1.15, 12], [2.3, 12], [3.45, 12]].flatMap(([r, n]) => Array.from({ length: n }, (_, k) => [r * Math.cos(k / n * 2 * Math.PI), r * Math.sin(k / n * 2 * Math.PI)]));
       for (let y = 0; y <= 100; y++) {
         look.year(y);
         const map = [box($("#world"))], cards = panels(), words = heading();
+        if (words.some(w => cards.some(c => overlap(w, c) > 4))) found.add("a panel on the heading");
         islands().forEach((g, i) => {
           const points = rings.map(([dx, dz]) => onPage(g.position.x + dx, .6, g.position.z + dz)), name = GovData.SYSTEMS[i].name;
           if (points.filter(p => !inside(p, map) || inside(p, cards)).length > points.length / 4) found.add(name);
@@ -86,8 +88,8 @@ async function open({ size: [width, height], touch = false, reduced = false, dar
   page.on("request", r => { if (!/^(file|data|blob):/.test(r.url())) page.problems.push(`loaded from outside: ${r.url()}`); });
   await page.addInitScript(helpers, draw);
   await page.goto(PAGE);
+  if (!touch) await page.addStyleTag({ content: "html::-webkit-scrollbar{width:15px}" }); // the same on every computer
   await page.evaluate(() => document.fonts.ready);
-  await page.addStyleTag({ content: ".hero{transition:none!important}" }); // it fades out for half a second
   await frames(page);
   await page.evaluate(() => look.settle());
   return page;
@@ -109,11 +111,30 @@ check("the map is drawn", { size: [900, 600], draw: true }, async page => {
 });
 
 // ---- layout ----------------------------------------------------------------
-for (const [device, sizes] of [["a phone", [[360, 640], [375, 667], [390, 664], [390, 844]]], ["a phone held sideways", [[667, 375], [844, 390]]], ["a tablet", [[768, 1024], [1024, 768], [1112, 834], [1180, 820], [1024, 1366], [1366, 1024]]], ["a laptop", [[1280, 800], [1366, 650]]]]) {
-  for (const size of sizes) check(`${device} of ${size.join(" by ")} shows every island and the leaders' names, in every year`, { size, touch: device !== "a laptop" }, async page => {
+for (const [device, sizes, mouse] of [["a phone", [[320, 568], [375, 553], [360, 640], [375, 667], [390, 664], [390, 844]]], ["a phone held sideways", [[568, 320], [667, 375], [844, 390]]], ["a tablet", [[768, 1024], [1024, 768], [1112, 834], [1180, 820], [1024, 1366], [1366, 1024]]], ["a laptop", [[1280, 800], [1366, 650]], true], ["a window", [[708, 500], [1008, 700], [1024, 500]], true]]) {
+  for (const size of sizes) check(`${device} of ${size.join(" by ")} shows every island and the leaders' names, in every year`, { size, touch: !mouse }, async page => {
+    if (mouse) assert.ok(await page.evaluate(() => innerWidth > document.documentElement.clientWidth), "there is no scrollbar to take room from the map");
     assert.deepStrictEqual(await page.evaluate(() => look.hidden()), []);
   });
 }
+
+check("on a screen lower than the map, the year is in view together with the controls", { size: [844, 390], touch: true }, async page => {
+  for (const [width, height] of [[320, 460], [375, 553], [390, 400], [568, 320], [667, 375], [844, 390], [932, 430], [1024, 500], [1240, 520]]) {
+    await page.setViewportSize({ width, height }); await frames(page);
+    const seen = await page.evaluate(first => {
+      const box = s => document.querySelector(s).getBoundingClientRect();
+      scrollTo({ top: 0, behavior: "instant" }); scrollTo({ top: box(".dock").bottom - innerHeight, behavior: "instant" });
+      let least = 1;
+      for (let y = first; y <= 100; y += 3) {
+        look.year(y);
+        const card = box(".ticker"), shown = getComputedStyle(document.querySelector(".ticker")).visibility === "visible";
+        least = Math.min(least, shown ? Math.max(0, Math.min(card.bottom, box(".dock").top) - Math.max(card.top, box(".topbar").bottom)) / card.height : 0);
+      }
+      return Math.round(least * 100);
+    }, width < 560 ? 1 : 0); // on a narrow one the heading is there in year 0
+    assert.strictEqual(seen, 100, `${seen}% of the year card is in view at ${width} by ${height}`);
+  }
+});
 
 check("on a phone, All brings the whole map back after a tap on an island", { size: [390, 664], touch: true }, async page => {
   const count = await page.evaluate(() => GovData.SYSTEMS.length), spots = await page.evaluate(() => look.spots());
@@ -138,16 +159,17 @@ check("a phone shows the whole menu", { size: [390, 740], touch: true }, page =>
 }));
 
 check("every control fits on the screen and the timeline stays long enough to aim at", { size: [390, 844], touch: true }, async page => {
-  for (const [width, height] of [[320, 568], [390, 844], [390, 350], [480, 320], [568, 320], [667, 375], [701, 500], [740, 360], [844, 390], [768, 1024], [1024, 768]]) {
-    await page.setViewportSize({ width, height }); await frames(page);
+  for (const [width, height, text = 16] of [[320, 568], [390, 844], [390, 350], [480, 320], [568, 320], [667, 375], [701, 500], [740, 360], [844, 390], [768, 1024], [1024, 768], [568, 320, 32], [844, 390, 32]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(px => { document.documentElement.style.fontSize = document.body.style.fontSize = `${px}px`; }, text); await frames(page);
     const { lost, timeline } = await page.evaluate(() => {
       const controls = ["#play", "#year", "#speed", "#new-history", "#show-all"].map(s => [s, document.querySelector(s).getBoundingClientRect()]);
       const clash = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
       const lost = controls.filter(([s, b]) => !b.width || b.left < 0 || b.right > innerWidth || controls.some(([t, c]) => t !== s && clash(b, c))).map(([s]) => s);
       return { lost, timeline: controls[1][1].width };
     });
-    assert.deepStrictEqual(lost, [], `at ${width} by ${height}`);
-    assert.ok(timeline > 160, `the timeline is ${Math.round(timeline)} px long at ${width} by ${height}`);
+    assert.deepStrictEqual(lost, [], `at ${width} by ${height} with text of ${text} px`);
+    assert.ok(timeline > 160 || text > 16, `the timeline is ${Math.round(timeline)} px long at ${width} by ${height}`);
   }
 });
 
@@ -168,7 +190,7 @@ check("a phone prints the numbers behind the bars of the luck table", { size: [3
   assert.ok(await page.evaluate(() => { const e = document.querySelector("#monte-results"); return e.scrollWidth <= e.clientWidth + 1; }), "the table is wider than its card");
 });
 
-for (const size of [[320, 568], [390, 664], [1024, 768]]) check(`at ${size.join(" by ")} a chosen island's name keeps off the panels and the heading`, { size, touch: true }, async page => {
+for (const size of [[320, 568], [390, 664], [844, 390], [1024, 768]]) check(`at ${size.join(" by ")} a chosen island's name keeps off the panels and the heading`, { size, touch: true }, async page => {
   const found = await page.evaluate(async () => {
     const places = [`on load: ${look.nameInTheWay()}`], wait = () => new Promise(done => setTimeout(done, 0));
     for (const y of [0, 58]) for (let i = 0; i < GovData.SYSTEMS.length; i++) {
