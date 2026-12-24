@@ -436,13 +436,15 @@
       const close = view.dist < 46;
       islands.forEach((it, i) => {
         const dim = filter && it.family !== filter;
-        const show = i === selected || i === hovered || (!dim && (close || it.rank < 3));
+        const named = i === selected || (!dim && (close || it.rank < 3)), show = named || i === hovered;
         // Up close, a label above an island would sit on the one behind, so the chosen one goes in front.
         const below = i === selected && view.dist < 30;
         screen.set(it.group.position.x, below ? 0 : 4.4, it.group.position.z + (below ? 4.6 : 0)).project(camera);
         const visible = show && screen.z < 1 && Math.abs(screen.x) < 1.05 && Math.abs(screen.y) < 1.05;
         it.label.hidden = !visible;
         if (!visible) return;
+        // A name that is only there for the mouse on its island lets the mouse through, or it would vanish under a press.
+        it.label.style.pointerEvents = named ? "" : "none";
         it.label.style.transform = `translate(-50%,${below ? 0 : -100}%) translate(${(screen.x + 1) / 2 * width}px,${(1 - screen.y) / 2 * height}px)`;
         it.label.classList.toggle("selected", i === selected);
         it.label.dataset.rank = it.rank < 3 ? String(it.rank + 1) : "";
@@ -526,7 +528,7 @@
       stop() { running = false; cancelAnimationFrame(frame); },
       render,
       update(values) { values.forEach((v, i) => draw(islands[i], v)); },
-      setRanks(order) { order.forEach((i, pos) => { islands[i].rank = pos; }); },
+      setRanks(order) { islands.forEach(it => { it.rank = 99; }); order.forEach((i, pos) => { islands[i].rank = pos; }); },
       setWeather(id) { const next = id || "none"; if (next !== weather) { weather = next; paint(false); } },
       setNight(on) { night = on; paint(true); },
       setFilter(family) { filter = family; if (family) overview(); },

@@ -32,13 +32,17 @@
     </div>
     <div class="leaders card-glass" aria-label="Current leaders">
       <h2>Leading now</h2>
-      <ol id="leaders"></ol>
+      <ol id="leaders"><li id="level">Everyone starts level. Press play.</li></ol>
     </div>
     <div class="ticker card-glass" aria-live="polite">
       <div class="year"><strong id="year-count">0</strong><span>year</span></div>
       <div><p id="event-note"></p><p id="event-sub"></p></div>
     </div>
-    <div class="peek card-glass" id="peek" hidden></div>
+    <div class="peek card-glass" id="peek" hidden>
+      <h3 id="peek-name"></h3>
+      <div class="bars" id="peek-bars"></div>
+      <button type="button" id="peek-more">Details ↓</button>
+    </div>
     <div class="dock card-glass">
       <button id="play" type="button" class="play">▶ Play</button>
       <div class="timeline">

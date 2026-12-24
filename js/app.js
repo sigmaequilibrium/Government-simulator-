@@ -38,7 +38,6 @@
     if (!window.THREE) return fail("The 3D library couldn’t load. Everything below still works.");
     try {
       scene = GovScene.create(host, GovData, { rng: Model.rng, onSelect: i => select(i, true), onHover: i => peek(i) });
-      scene.start();
     } catch (error) {
       console.error(error);
       fail("3D isn’t available in this browser. Everything below still works.");
@@ -61,6 +60,13 @@
     const q = c => li.querySelector(c);
     return { li, button: q("button"), num: q(".num"), path: q("path"), meter: q(".meter i"), val: q(".val") };
   });
+  // The same five buttons serve the whole century, so a click or the keyboard focus survives the change of year.
+  const leaders = Array.from({ length: 5 }, () => {
+    const li = document.createElement("li");
+    li.innerHTML = `<button type="button"><i class="dot"></i><span></span><b></b></button>`;
+    $("leaders").append(li);
+    return { li, button: li.querySelector("button"), name: li.querySelector("span"), val: li.querySelector("b") };
+  });
 
   function sparklines() {
     rows.forEach((row, i) => {
@@ -79,19 +85,28 @@
       row.val.textContent = scores[i].toFixed(1);
       row.button.setAttribute("aria-current", i === selected);
       row.li.hidden = !!filter && systems[i].family !== filter;
-      if (list.children[pos] !== row.li) list.insertBefore(row.li, list.children[pos] || null);
+      // The row with the keyboard focus stays put and the others move past it: lifting it out would drop the focus.
+      if (row.button === document.activeElement) while (list.children[pos] !== row.li) list.append(list.children[pos]);
+      else if (list.children[pos] !== row.li) list.insertBefore(row.li, list.children[pos] || null);
     });
-    $("leaders").innerHTML = Math.round(year) === 0
-      ? `<li style="font-size:.88rem">Everyone starts level. Press play.</li>`
-      : order.slice(0, 5).map(i => `<li><button type="button" data-i="${i}" style="--family:${color(systems[i])}"><i class="dot"></i><span>${esc(systems[i].name)}</span><b>${scores[i].toFixed(0)}</b></button></li>`).join("");
-    scene && scene.setRanks(Math.round(year) === 0 ? [] : order);
+    const level = Math.round(year) === 0;
+    $("level").hidden = !level;
+    leaders.forEach((row, pos) => {
+      const i = order[pos];
+      row.li.hidden = level;
+      row.button.dataset.i = i;
+      row.button.style.setProperty("--family", color(systems[i]));
+      row.name.textContent = systems[i].name;
+      row.val.textContent = scores[i].toFixed(0);
+    });
+    scene && scene.setRanks(level ? [] : order);
   }
   $("leaders").addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(+b.dataset.i, true); });
 
   // ---- year ----------------------------------------------------------------
   function bars(i) {
     const st = at(i);
-    return `<div class="bars">${MEASURES.map(([k, label]) => `<div><span>${label}</span><i><b style="width:${st[k]}%"></b></i><span>${Math.round(st[k])}</span></div>`).join("")}</div>`;
+    return MEASURES.map(([k, label]) => `<div><span>${label}</span><i><b style="width:${st[k]}%"></b></i><span>${Math.round(st[k])}</span></div>`).join("");
   }
   let hovering = -1;
   function peek(i = hovering) {
@@ -100,10 +115,13 @@
     const box = $("peek");
     if (shown < 0) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = `<h3>${esc(systems[shown].name)}</h3>${bars(shown)}${i < 0 ? `<button type="button" id="peek-more">Details ↓</button>` : ""}`;
-    const more = $("peek-more");
-    more && more.addEventListener("click", () => $("selected").scrollIntoView({ behavior }));
+    // With no island chosen the card is only a readout. The mouse goes through it, or it would blink over the islands under it.
+    box.style.pointerEvents = focused < 0 ? "none" : "";
+    $("peek-name").textContent = systems[shown].name;
+    $("peek-bars").innerHTML = bars(shown);
+    $("peek-more").hidden = i >= 0;
   }
+  $("peek-more").addEventListener("click", () => $("selected").scrollIntoView({ behavior }));
 
   function ticker() {
     const y = Math.round(year), event = eventAt(y);
@@ -117,11 +135,18 @@
     if (scene) { scene.setWeather(event && event.id); fell.forEach(i => scene.collapse(i)); }
   }
 
+  // Hold the year on screen while a name is pressed. A name that moves before the release loses the click or passes it on.
+  let pressed = false, letGo = 0;
+  function release() { clearTimeout(letGo); if (pressed) { pressed = false; setYear(year); } }
+  addEventListener("pointerdown", e => { clearTimeout(letGo); if (e.target.closest("#leaders, #rank-list, .labels")) pressed = true; else release(); });
+  addEventListener("pointerup", () => { letGo = setTimeout(release, 300); }); // a touch screen sends the click a little later
+  ["click", "pointercancel", "contextmenu"].forEach(type => addEventListener(type, release));
+
   function setYear(value) {
     year = Math.max(0, Math.min(100, value));
     scene && scene.update(islandValues());
     const y = Math.round(year);
-    if (y === shownYear) return;
+    if (y === shownYear || pressed) return;
     shownYear = y;
     $("year").value = y;
     ticker(); rank(); peek(); details(); drawChart();
@@ -143,7 +168,7 @@
 
   function refresh() {
     shownYear = -1;
-    ticks(); sparklines(); setYear(year);
+    ticks(); sparklines(); luckNote(); setYear(year);
   }
 
   function ticks() {
@@ -242,7 +267,7 @@
     if (hover !== null) {
       const e = sim.events[hover];
       tip.innerHTML = `<b>Year ${hover}</b>${e ? ` · ${e.icon} ${e.name}` : ""}<br>${lines.map(l => `<i class="dot" style="display:inline-block;--family:${l.color}"></i> ${esc(l.label)} <b>${l.values[hover].toFixed(0)}</b>`).join("<br>")}`;
-      tip.style.left = Math.max(0, hover > 55 ? X(hover) - tip.offsetWidth - 12 : X(hover) + 12) + "px";
+      tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, hover > 55 ? X(hover) - tip.offsetWidth - 12 : X(hover) + 12)) + "px";
     }
   }
   function chartYear(e) {
@@ -270,7 +295,7 @@
     $("weights").innerHTML = "";
     MEASURES.forEach(([k, label], n) => slider($("weights"), `weight-${k}`, label, weights[n], "", v => { weights[n] = v; presetState(); reweigh(); }));
   }
-  function reweigh() { sparklines(); rank(); details(); drawChart(); }
+  function reweigh() { sparklines(); rank(); details(); drawChart(); luckNote(); }
   function presetState() {
     [...$("presets").children].forEach((b, n) => b.setAttribute("aria-pressed", PRESETS[n][1].join() === weights.join()));
   }
@@ -354,19 +379,26 @@
   $("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme !== "dark"));
 
   // ---- many histories ------------------------------------------------------
+  const total = 500, inputs = () => JSON.stringify([weights, systems.map(s => s.dials)]);
+  let madeFrom = null; // the priorities and assumptions behind the table on the page
+  function luckNote() {
+    if (!madeFrom) return;
+    const note = madeFrom === inputs() ? `Done: ${total} centuries, scored with your current priorities.` : "These results use earlier priorities or assumptions. Run again to update them.";
+    if ($("monte-status").textContent !== note) $("monte-status").textContent = note;
+  }
   $("run-histories").addEventListener("click", () => {
-    const total = 500, button = $("run-histories"), bar = $("monte-progress"), status = $("monte-status");
+    const button = $("run-histories"), bar = $("monte-progress"), status = $("monte-status");
     // Freeze the inputs so moving a slider mid-run can't mix two sets of assumptions.
-    const frozen = systems.map(s => ({ ...s, dials: s.dials.slice() })), w = weights.slice(), from = seed;
+    const frozen = systems.map(s => ({ ...s, dials: s.dials.slice() })), w = weights.slice(), from = seed, used = inputs();
     let done = 0, acc = null;
-    button.disabled = true; bar.hidden = false; status.textContent = "Running…";
+    madeFrom = null; button.disabled = true; bar.hidden = false; status.textContent = "Running…";
     (function batch() {
       acc = Model.sampleHistories(frozen, w, from, done, done + 20, acc);
       done += 20; bar.value = done;
       if (done < total) return setTimeout(batch, 0);
       const table = Model.summarise(acc).map((r, i) => ({ ...r, i })).sort((a, b) => b.mean - a.mean);
-      $("monte-results").innerHTML = `<table><thead><tr><th>#</th><th>System</th><th>Average</th><th>Middle 80%</th><th>Never collapsed</th><th>Collapses</th></tr></thead><tbody>${table.map((r, n) => `<tr style="--family:${color(systems[r.i])}"><td>${n + 1}</td><td>${esc(systems[r.i].name)}</td><td><b>${r.mean.toFixed(1)}</b></td><td class="range" title="${r.low.toFixed(1)} to ${r.high.toFixed(1)}"><div><i style="left:${r.low}%;width:${Math.max(.8, r.high - r.low)}%"></i><b style="left:${r.mean}%"></b></div></td><td>${Math.round(r.survived * 100)}%</td><td>${r.collapses.toFixed(1)}</td></tr>`).join("")}</tbody></table>`;
-      status.textContent = `Done: ${total} centuries, scored with your current priorities.`;
+      $("monte-results").innerHTML = `<table><thead><tr><th>#</th><th>System</th><th>Average</th><th>Middle 80%</th><th>Never collapsed</th><th>Collapses</th></tr></thead><tbody>${table.map((r, n) => `<tr style="--family:${color(systems[r.i])}"><td>${n + 1}</td><td>${esc(systems[r.i].name)}</td><td><b>${r.mean.toFixed(1)}</b></td><td class="range" title="${r.low.toFixed(1)} to ${r.high.toFixed(1)}"><div><i style="left:${r.low}%;width:${Math.max(.8, r.high - r.low)}%"></i><b style="left:${r.mean}%"></b></div><small>${r.low.toFixed(1)}–${r.high.toFixed(1)}</small></td><td>${Math.round(r.survived * 100)}%</td><td>${r.collapses.toFixed(1)}</td></tr>`).join("")}</tbody></table>`;
+      madeFrom = used; luckNote();
       button.disabled = false; bar.hidden = true;
     })();
   });
@@ -380,6 +412,7 @@
   refresh();
   setPlaying(false);
   requestAnimationFrame(tick);
+  scene && scene.start(); // after tick, so that a frame shows the year it has reached and no name on the map is a frame behind
   new ResizeObserver(() => drawChart()).observe($("chart"));
   window.GovApp = { get scene() { return scene; }, setYear, select };
 })();
