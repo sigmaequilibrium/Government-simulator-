@@ -74,6 +74,8 @@ function helpers(draw) {
       });
       return over ? `${nameOf(label)} on a panel` : "";
     },
+    lanes: () => scene.children.filter(o => o.userData.lane !== undefined).map(o => o.userData.lane),
+    hideIslands() { islands()[0].parent.visible = false; },
     points: count => scene.children.find(o => o.type === "Points" && o.visible && (!count || o.geometry.attributes.position.count === count)),
     sea: () => scene.children.find(o => o.geometry && o.geometry.type === "PlaneGeometry").geometry.parameters.width / 2
   };
@@ -106,8 +108,11 @@ function check(name, options, run) {
 }
 
 check("the map is drawn", { size: [900, 600], draw: true }, async page => {
-  const picture = await page.locator("#world canvas").screenshot();
-  assert.ok(picture.length > 100000, `a picture of ${picture.length} bytes is too plain to show the islands`);
+  const picture = async () => (await page.locator("#world canvas").screenshot()).length;
+  const full = await picture();
+  await page.evaluate(() => look.hideIslands()); await frames(page);
+  const empty = await picture();
+  assert.ok(full > empty * 1.2, `the picture has ${full} bytes with the islands and ${empty} without them`);
 });
 
 // ---- layout ----------------------------------------------------------------
@@ -182,7 +187,7 @@ check("a phone shows the whole chart tooltip, in every year", { size: [390, 740]
   });
 }));
 
-check("a phone prints the numbers behind the bars of the luck table", { size: [390, 844], touch: true }, async page => {
+for (const [device, size] of [["a phone", [390, 844]], ["a tablet", [1024, 768]]]) check(`${device} prints the numbers behind the bars of the luck table`, { size, touch: true }, async page => {
   await runHistories(page);
   const ranges = await page.evaluate(() => [...document.querySelectorAll("#monte-results td.range")].map(e => e.innerText.trim()));
   assert.strictEqual(ranges.length, await page.evaluate(() => GovData.SYSTEMS.length));
@@ -203,10 +208,11 @@ for (const size of [[320, 568], [390, 664], [844, 390], [1024, 768]]) check(`at 
 });
 
 // ---- turning the screen ----------------------------------------------------
-for (const [from, to, chosen] of [[[390, 844], [844, 390]], [[844, 390], [390, 844]], [[1280, 800], [520, 800]], [[390, 844], [844, 390], 20]]) {
-  check(`from ${from.join(" by ")} to ${to.join(" by ")} ${chosen ? "with an island chosen " : ""}the map is the one a fresh load gives`, { size: from, touch: from[0] < 1000 }, async page => {
-    const spots = async p => { await settle(p); return p.evaluate(() => look.spots()); };
-    const choose = p => chosen && p.evaluate(i => GovApp.select(i, true), chosen);
+for (const [from, to, state = ""] of [[[390, 844], [844, 390]], [[844, 390], [390, 844]], [[1280, 800], [520, 800]], [[390, 844], [844, 390], "with an island chosen "], [[844, 390], [390, 844], "after zooming in a little "]]) {
+  check(`from ${from.join(" by ")} to ${to.join(" by ")} ${state}the map is the one a fresh load gives`, { size: from, touch: from[0] < 1000 }, async page => {
+    const spots = async p => { await settle(p); return p.evaluate(() => look.spots()); }, lanes = p => p.evaluate(() => look.lanes());
+    const choose = p => state.includes("chosen") && p.evaluate(() => GovApp.select(20, true));
+    if (state.includes("zooming")) await page.evaluate(() => document.querySelector("#zoom-in").click());
     await choose(page); await settle(page);
     await page.setViewportSize({ width: to[0], height: to[1] });
     const fresh = await open({ size: to, touch: from[0] < 1000 });
@@ -214,6 +220,7 @@ for (const [from, to, chosen] of [[[390, 844], [844, 390]], [[844, 390], [390, 8
       await choose(fresh);
       const a = await spots(page), b = await spots(fresh), off = Math.max(...a.map((p, i) => Math.hypot(p.x - b[i].x, p.y - b[i].y)));
       assert.ok(off < 1, `islands are up to ${Math.round(off)} px from where a fresh load puts them`);
+      assert.deepStrictEqual(await lanes(page), await lanes(fresh), "the boats sail elsewhere");
     } finally { await fresh.context().close(); }
   });
 }
@@ -358,10 +365,30 @@ for (const size of [[390, 844], [1280, 800]]) check(`at ${size.join(" by ")} the
 });
 
 // ---- what the page says ----------------------------------------------------
+check("the list of leaders and the score card give the names, scores and colours of the year", { size: [1280, 800] }, async page => {
+  const wrong = await page.evaluate(() => {
+    const wrong = [], text = (e, s) => e.querySelector(s).textContent, color = e => getComputedStyle(e.querySelector(".dot")).backgroundColor;
+    for (const [y, i] of [[30, 6], [80, 20]]) {
+      look.year(y); GovApp.select(i, true);
+      const rows = document.querySelectorAll("#rank-list button");
+      document.querySelectorAll("#leaders button").forEach((b, n) => {
+        const score = parseFloat(text(b, "b")) || 0;
+        if (text(b, "span") !== text(rows[n], ".name") || Math.abs(score - text(rows[n], ".val")) > .56 || color(b) !== color(rows[n])) wrong.push(`year ${y}, place ${n + 1}: ${b.textContent}`);
+      });
+      const bars = [...document.querySelectorAll("#peek .bars > div")].map(e => `${e.firstChild.textContent} ${e.lastChild.textContent}`).join(", ");
+      const card = `${text(document, "#peek h3")}: ${bars}`, radar = text(document, "#radar title");
+      if (card !== radar) wrong.push(`year ${y}: the card says ${card}, the radar chart ${radar}`);
+    }
+    return wrong;
+  });
+  assert.deepStrictEqual(wrong, []);
+});
+
 check("no island has a medal in year 0, when everyone is level", { size: [1280, 800] }, async page => {
   const medals = y => page.evaluate(y => { look.year(y); return [...document.querySelectorAll(".label")].filter(l => !l.hidden && l.dataset.rank).length; }, y);
   assert.strictEqual(await medals(0), 0);
   assert.strictEqual(await medals(50), 3);
+  assert.doesNotMatch(await page.innerText("#leaders"), /level/);
   assert.strictEqual(await medals(0), 0);
   assert.strictEqual(await page.innerText("#leaders"), "Everyone starts level. Press play.");
 });
