@@ -1,19 +1,30 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
 const Data = require("../js/data.js");
 const Model = require("../js/model.js");
 
 const weights = [5, 5, 5, 5, 5, 5];
 
 test("36 systems, each fully described", () => {
-  assert.strictEqual(Data.SYSTEMS.length, 36);
+  assert.strictEqual(Data.SYSTEMS.length, 36, "the number of systems changed: see “Changing the model” in README.md");
   assert.strictEqual(new Set(Data.SYSTEMS.map(s => s.name)).size, 36);
   for (const s of Data.SYSTEMS) {
     assert.ok(Data.FAMILIES.some(f => f.id === s.family), s.name);
     assert.ok(s.description && s.risk && s.mark, s.name);
     assert.strictEqual(s.dials.length, Data.DIALS.length, s.name);
     assert.ok(s.dials.every(d => Number.isInteger(d) && d >= 0 && d <= 10), s.name);
+  }
+});
+
+test("the page and the README name the right number of systems", () => {
+  const tens = ["twenty", "thirty", "forty", "fifty"], ones = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+  const count = Data.SYSTEMS.length, inWords = [tens[Math.floor(count / 10) - 2], ones[count % 10 - 1]].filter(Boolean).join("-");
+  for (const file of ["index.html", "README.md"]) {
+    const said = fs.readFileSync(path.join(__dirname, "..", file), "utf8").toLowerCase().match(new RegExp(`\\b(${tens.join("|")})(-(${ones.join("|")}))?\\b`, "g"));
+    assert.deepStrictEqual([...new Set(said)], [inWords], `${file} has to say ${inWords}`);
   }
 });
 
