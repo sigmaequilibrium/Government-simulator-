@@ -41,6 +41,17 @@ test("everyone starts level", () => {
   assert.strictEqual(new Set(starts).size, 1);
 });
 
+test("growth is the change in income over the year, with events and collapses", () => {
+  for (const seed of [0x16a2026, 1, 2, 3, 4, 5]) {
+    Model.simulate(Data.SYSTEMS, seed).runs.forEach(({ history }, i) => {
+      for (let y = 1; y <= Model.YEARS; y++) {
+        const real = (history[y].income / history[y - 1].income - 1) * 100;
+        assert.ok(Math.abs(history[y].growth - real) < 1e-9, `${Data.SYSTEMS[i].name}, seed ${seed}, year ${y}: ${history[y].growth}% shown, ${real}% real`);
+      }
+    });
+  }
+});
+
 test("the stated assumptions show up in the results", () => {
   const mean = dials => Model.summarise(Model.sampleHistories([{ dials }], weights, 5, 0, 100))[0];
   const base = Array(Data.DIALS.length).fill(5);
