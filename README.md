@@ -26,10 +26,22 @@ To publish with GitHub Pages: **Settings → Pages → Deploy from a branch**, p
 
 ## Tests
 
+The model, with nothing to install:
+
 ```
 node --test
 ```
 
+The page in a real browser:
+
+```
+npm install
+npx playwright install chromium
+npm run test:browser
+```
+
+GitHub runs both on every pull request. `package.json` is only there for the tests.
+
 ## Changing the model
 
-Add or edit a row in `js/data.js` to change a system. The equations are in `step` and `applyEvent` in `js/model.js`. Every coefficient is a judgement call, so treat the ranking as a description of these assumptions.
+Add or edit a row in `js/data.js` to change a system. If you add or remove a row, also change the count in `tests/model.test.js` and the words “Thirty-six” in `index.html` and in this file. The equations are in `step` and `applyEvent` in `js/model.js`. Every coefficient is a judgement call, so treat the ranking as a description of these assumptions.

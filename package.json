@@ -1,0 +1,13 @@
+{
+  "name": "government-simulator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Test scripts for the page. The page itself needs no installation.",
+  "scripts": {
+    "test": "node --test",
+    "test:browser": "node --test tests/browser.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

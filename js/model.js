@@ -1,4 +1,4 @@
-/* The simulation. No DOM here, so the page, the 200-history run and the tests
+/* The simulation. No DOM here, so the page, the 500-history run and the tests
    all use exactly the same equations. */
 (function (root) {
   "use strict";
@@ -126,7 +126,7 @@
   function step(s, d, ev, share, random) {
     const [growth, sharing, liberty, limits, learning, teamwork, care, openness, longview, voice] = d;
     const n = a => (random() - 0.5) * a;
-    const notes = [];
+    const notes = [], before = s.income;
 
     // Unchecked power drifts towards capture by insiders.
     s.capture += (clamp(92 - 6 * limits - 2.2 * voice - 0.8 * liberty) - s.capture) * 0.045 + n(2.4);
@@ -189,6 +189,8 @@
     for (const k of ["freedom", "equality", "education", "health", "trust", "nature", "stability"]) s[k] = clamp(s[k]);
     s.debt = clamp(s.debt, 0, 220);
     s.income = Math.max(0.25, s.income);
+    // Report what income really did this year, with any event and collapse counted in.
+    s.growth = (s.income / before - 1) * 100;
     return { collapsed, notes };
   }
 
